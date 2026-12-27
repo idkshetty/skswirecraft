@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
-import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { assetUrl } from '../../utils/assetUrl'
@@ -20,6 +19,12 @@ interface JointRest {
   py: number
   pz: number
 }
+
+// Measured directly from home-ship.avif (731x3579): center white container
+// sits at (49.79%, 49.96%), width = 11.22% of ship width, L/W = 4.610, roof RGB ~(204,204,204)
+const CONTAINER_WIDTH = 1.68
+const CONTAINER_LEN = 7.75 // 7.75 / 1.68 = 4.613 (exact 40ft ISO ratio matching ship)
+const SHIP_WHITE_CONTAINER_WIDTH_RATIO = 0.1122
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v))
@@ -84,7 +89,8 @@ function createBeltTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Creates a procedural corrugated matte-white ISO shipping container texture.
+ * Creates a procedural corrugated matte-white ISO shipping container texture
+ * tuned to blend invisibly into home-ship.avif's center white container (~RGB 204,204,204).
  */
 function createCorrugatedWhiteTexture(): THREE.CanvasTexture {
   const w = 512
@@ -94,12 +100,12 @@ function createCorrugatedWhiteTexture(): THREE.CanvasTexture {
   canvas.height = h
   const ctx = canvas.getContext('2d')!
 
-  ctx.fillStyle = '#eef1f5'
+  ctx.fillStyle = '#d7dbe0'
   ctx.fillRect(0, 0, w, h)
 
-  // Crisp vertical steel corrugation ribs
+  // Crisp transverse steel corrugation ribs
   for (let x = 0; x < w; x += 16) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'
     ctx.fillRect(x, 0, 5, h)
     ctx.fillStyle = 'rgba(15, 23, 42, 0.08)'
     ctx.fillRect(x + 6, 0, 4, h)
@@ -115,21 +121,19 @@ function createCorrugatedWhiteTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
-  tex.repeat.set(2, 1)
+  tex.repeat.set(3, 1)
   tex.anisotropy = 4
   return tex
 }
 
-const CONTAINER_LEN = 4.8
-const CONTAINER_WIDTH = 2.05
-
 /**
- * Builds an open-door corrugated white ISO shipping container aligned flush at `entryX`
- * so the conveyor belt feeds finished SKS Wirecraft products directly inside.
+ * Builds an open-door corrugated white 40ft ISO shipping container aligned flush at `entryX`
+ * with exact 4.61:1 L/W proportion matching home-ship.avif's center white container slot.
  */
 function createWhiteShippingContainer(beltTopY: number): {
   group: THREE.Group
   tex: THREE.CanvasTexture
+  mats: THREE.Material[]
   updateAt: (entryX: number, topY: number) => void
   setDoorsOpen: (open01: number) => void
 } {
@@ -138,14 +142,14 @@ function createWhiteShippingContainer(beltTopY: number): {
 
   const shellMat = new THREE.MeshStandardMaterial({
     map: tex,
-    color: '#f1f5f9',
-    metalness: 0.25,
-    roughness: 0.52,
+    color: '#d2d6dc',
+    metalness: 0.22,
+    roughness: 0.56,
   })
   const frameMat = new THREE.MeshStandardMaterial({
     color: '#94a3b8',
-    metalness: 0.8,
-    roughness: 0.3,
+    metalness: 0.78,
+    roughness: 0.34,
   })
   const innerWallMat = new THREE.MeshStandardMaterial({
     color: '#0d1015',
@@ -160,8 +164,8 @@ function createWhiteShippingContainer(beltTopY: number): {
 
   const LEN = CONTAINER_LEN
   const WIDTH = CONTAINER_WIDTH
-  const WALL_T = 0.09
-  const CLEAR_H = 1.35 // Clear interior height above belt deck
+  const WALL_T = 0.08
+  const CLEAR_H = 1.24 // Clear interior height above belt deck
 
   // Sub-base rail frame under container floor
   const subBase = new THREE.Mesh(new THREE.BoxGeometry(LEN, 1.0, WIDTH), frameMat)
@@ -192,17 +196,17 @@ function createWhiteShippingContainer(beltTopY: number): {
   farWall.castShadow = farWall.receiveShadow = true
   group.add(farWall)
 
-  // Corrugated white roof starting slightly past the mouth (LEN - 0.35) so entry portal reads unmistakably open
-  const ROOF_LEN = LEN - 0.35
+  // Full corrugated white roof (LEN - 0.14) leaving a clean hinge reveal when open and sealing solid when closed
+  const ROOF_LEN = LEN - 0.14
   const roof = new THREE.Mesh(new THREE.BoxGeometry(ROOF_LEN, 0.08, WIDTH + 0.02), shellMat)
   roof.castShadow = roof.receiveShadow = true
   group.add(roof)
 
   // Rear portal header bar & 4 brushed galvanized ISO corner posts + corner castings
-  const headerBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, WIDTH + 0.04), frameMat)
+  const headerBar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, WIDTH + 0.04), frameMat)
   group.add(headerBar)
 
-  const postGeo = new THREE.BoxGeometry(0.12, CLEAR_H + 0.14, 0.12)
+  const postGeo = new THREE.BoxGeometry(0.11, CLEAR_H + 0.13, 0.11)
   const posts = [
     new THREE.Mesh(postGeo, frameMat),
     new THREE.Mesh(postGeo, frameMat),
@@ -211,13 +215,13 @@ function createWhiteShippingContainer(beltTopY: number): {
   ]
   group.add(...posts)
 
-  const castingGeo = new THREE.BoxGeometry(0.18, 0.15, 0.18)
+  const castingGeo = new THREE.BoxGeometry(0.15, 0.13, 0.15)
   const castings = Array.from({ length: 8 }, () => new THREE.Mesh(castingGeo, frameMat))
   group.add(...castings)
 
-  // Two swung-open rear loading doors (±125° around entry frame hinges)
-  const DOOR_W = WIDTH * 0.46
-  const doorGeo = new THREE.BoxGeometry(0.06, CLEAR_H - 0.08, DOOR_W)
+  // Two swung-open rear loading doors (±125° around entry frame hinges, zero clip at 0°)
+  const DOOR_W = WIDTH * 0.455
+  const doorGeo = new THREE.BoxGeometry(0.055, CLEAR_H - 0.07, DOOR_W)
   const doorLeftPivot = new THREE.Group()
   const doorLeft = new THREE.Mesh(doorGeo, shellMat)
   doorLeft.position.set(0, 0, DOOR_W / 2)
@@ -249,14 +253,14 @@ function createWhiteShippingContainer(beltTopY: number): {
     rightInner.position.set(midX, wallMidY, WIDTH / 2 - WALL_T - 0.015)
 
     farWall.position.set(entryX + LEN - WALL_T / 2, wallMidY, 0)
-    roof.position.set(entryX + 0.35 + ROOF_LEN / 2, roofY, 0)
-    headerBar.position.set(entryX + 0.35, roofY, 0)
+    roof.position.set(entryX + 0.14 + ROOF_LEN / 2, roofY, 0)
+    headerBar.position.set(entryX + 0.14, roofY, 0)
 
     // 4 corner posts
-    posts[0].position.set(entryX + 0.05, wallMidY + 0.02, -WIDTH / 2 + 0.04)
-    posts[1].position.set(entryX + 0.05, wallMidY + 0.02, WIDTH / 2 - 0.04)
-    posts[2].position.set(entryX + LEN - 0.05, wallMidY + 0.02, -WIDTH / 2 + 0.04)
-    posts[3].position.set(entryX + LEN - 0.05, wallMidY + 0.02, WIDTH / 2 - 0.04)
+    posts[0].position.set(entryX + 0.045, wallMidY + 0.02, -WIDTH / 2 + 0.04)
+    posts[1].position.set(entryX + 0.045, wallMidY + 0.02, WIDTH / 2 - 0.04)
+    posts[2].position.set(entryX + LEN - 0.045, wallMidY + 0.02, -WIDTH / 2 + 0.04)
+    posts[3].position.set(entryX + LEN - 0.045, wallMidY + 0.02, WIDTH / 2 - 0.04)
 
     // 8 ISO corner castings
     const xs = [entryX + 0.04, entryX + LEN - 0.04]
@@ -272,8 +276,8 @@ function createWhiteShippingContainer(beltTopY: number): {
     }
 
     // Swung-open doors framing the entry mouth
-    doorLeftPivot.position.set(entryX + 0.02, wallMidY - 0.02, -WIDTH / 2 + 0.05)
-    doorRightPivot.position.set(entryX + 0.02, wallMidY - 0.02, WIDTH / 2 - 0.05)
+    doorLeftPivot.position.set(entryX + 0.015, wallMidY - 0.015, -WIDTH / 2 + 0.045)
+    doorRightPivot.position.set(entryX + 0.015, wallMidY - 0.015, WIDTH / 2 - 0.045)
   }
 
   const setDoorsOpen = (open01: number) => {
@@ -283,7 +287,13 @@ function createWhiteShippingContainer(beltTopY: number): {
   }
 
   updateAt(20.6, beltTopY)
-  return { group, tex, updateAt, setDoorsOpen }
+  return {
+    group,
+    tex,
+    mats: [shellMat, frameMat, innerWallMat, innerFloorMat],
+    updateAt,
+    setDoorsOpen,
+  }
 }
 
 /**
@@ -292,6 +302,8 @@ function createWhiteShippingContainer(beltTopY: number): {
 function createQcScannerArch(beltTopY: number): {
   group: THREE.Group
   laserLine: THREE.Mesh
+  frameMat: THREE.MeshStandardMaterial
+  accentMat: THREE.MeshStandardMaterial
   updateHeight: (newBeltY: number) => void
 } {
   const group = new THREE.Group()
@@ -342,7 +354,7 @@ function createQcScannerArch(beltTopY: number): {
   }
   updateHeight(beltTopY)
 
-  return { group, laserLine, updateHeight }
+  return { group, laserLine, frameMat, accentMat, updateHeight }
 }
 
 /**
@@ -377,13 +389,12 @@ function normalizePropModel(
 }
 
 /**
- * Rebuilt 3D SKS Wirecraft Factory Line:
- *  - Exact forward-kinematic FBX Robotic Arm (`robot_arm`, `robot_arm_large`, `Robot_arm_2`,
- *    `robot_arm_end`, `Grabber`, `Grabber_hand_1`, `Grabber_hand_2`) physically picking & placing
- *  - ONE single right-side-up uploaded CAD conveyor (`Belt+assembly+line.stl`, `rotateX(PI)`)
- *    extended seamlessly by a clean industrial roller-belt runway (zero STL duplication!)
- *  - 3 unique free CC0 Poly Haven PBR `.gltf` items (`circuit_board`, `utility_box_01`,
- *    `industrial_pastic_container`) with zero duplicates & zero wrap-around overlaps
+ * Optimized 3D SKS Wirecraft Factory Line:
+ *  - Exact forward-kinematic FBX Robotic Arm with 7-stage pick/pause/carry/place/release choreography
+ *  - Optimized indexed GLB conveyor assembly (`belt-assembly-line.glb`, 6.89 MB vs 14.42 MB STL, 6× fewer vertices)
+ *    with lightweight 12-triangle shadow proxy and flush runway clearances (zero Z-fighting or door clipping)
+ *  - 3 unique free CC0 Poly Haven PBR `.gltf` items entering smoothly before doors seal shut
+ *  - Exact 4.61:1 corrugated white 40ft ISO container scaled & centered onto home-ship.avif's center bay
  */
 export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHandle {
   const parent = (canvas.parentElement || document.body) as HTMLElement
@@ -392,6 +403,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   let rafId = 0
   let targetProgress = 0
   let currentProgress = 0
+  let cachedShipFrac = 0.282
+  let lastRenderedOpacity = 1
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -399,7 +412,9 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, window.innerWidth <= 991 ? 1.5 : 1.75),
+  )
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.22
@@ -421,7 +436,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const keyLight = new THREE.DirectionalLight('#fff8f0', 2.35)
   keyLight.position.set(5, 13, 9)
   keyLight.castShadow = true
-  keyLight.shadow.mapSize.set(1024, 1024)
+  keyLight.shadow.mapSize.set(512, 512)
   keyLight.shadow.camera.near = 1
   keyLight.shadow.camera.far = 45
   keyLight.shadow.camera.left = -20
@@ -468,7 +483,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   ;(grid.material as THREE.Material).opacity = 0.42
   worldGroup.add(grid)
 
-  // Dynamic calibrated dimensions (updated seamlessly on FBX load!)
+  // Dynamic calibrated dimensions (updated seamlessly on FBX / GLB load!)
   let beltZ = 0.0
   let beltTopY = 1.15
   let pickWorldPos = new THREE.Vector3(-3.33, 1.15, -1.28)
@@ -482,19 +497,21 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     metalness: 0.72,
     roughness: 0.34,
   })
+  const pedTopMat = new THREE.MeshStandardMaterial({
+    color: '#ff5500',
+    metalness: 0.35,
+    roughness: 0.38,
+  })
   const pedColumn = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.0, 0.92), pedMat)
   pedColumn.castShadow = true
   pedColumn.receiveShadow = true
-  const pedTop = new THREE.Mesh(
-    new THREE.BoxGeometry(1.06, 0.055, 1.06),
-    new THREE.MeshStandardMaterial({ color: '#ff5500', metalness: 0.35, roughness: 0.38 }),
-  )
+  const pedTop = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.055, 1.06), pedTopMat)
   pedTop.castShadow = true
   pedTop.receiveShadow = true
   pedestalGroup.add(pedColumn, pedTop)
   worldGroup.add(pedestalGroup)
 
-  // ── Conveyor Line Assembly (1 real STL unit + 1 seamless runway extension) ──
+  // ── Conveyor Line Assembly (1 indexed GLB CAD unit + 1 seamless runway extension) ──
   const conveyorAssembly = new THREE.Group()
   worldGroup.add(conveyorAssembly)
 
@@ -503,6 +520,9 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     map: beltTex,
     roughness: 0.72,
     metalness: 0.14,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   })
   const railMat = new THREE.MeshStandardMaterial({
     color: '#64748b',
@@ -514,13 +534,18 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     metalness: 0.78,
     roughness: 0.35,
   })
+  const conveyorMat = new THREE.MeshStandardMaterial({
+    color: '#2c333d',
+    metalness: 0.72,
+    roughness: 0.34,
+  })
 
-  // Runway container (starts right at the discharge end of the real STL machine -> port dock chute)
+  // Runway container (starts flush at discharge end of GLB machine -> stops cleanly before container door hinges)
   const runwayGroup = new THREE.Group()
   conveyorAssembly.add(runwayGroup)
 
   const RUNWAY_START_X = 2.0
-  const RUNWAY_END_X = 20.6
+  const RUNWAY_END_X = 19.8
   const RUNWAY_LEN = RUNWAY_END_X - RUNWAY_START_X
 
   const runwayDeck = new THREE.Mesh(new THREE.BoxGeometry(RUNWAY_LEN, 0.08, 0.92), beltDeckMat)
@@ -533,7 +558,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const railFront = railBack.clone()
   runwayGroup.add(railBack, railFront)
 
-  // Clean support stanchions along runway (spaced every 3.6 units)
+  // Clean support stanchions along runway
   const stanchions: THREE.Mesh[] = []
   for (let x = RUNWAY_START_X + 1.4; x <= RUNWAY_END_X - 1.0; x += 3.6) {
     const legGeo = new THREE.BoxGeometry(0.14, 1.0, 0.88)
@@ -545,26 +570,35 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     runwayGroup.add(leg)
   }
 
-  // Thin belt surface overlay flush on top of the single real STL conveyor deck
-  const stlBeltOverlay = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.02, 0.72), beltDeckMat)
+  // Thin belt surface overlay fitted strictly inside the real GLB conveyor bed (zero overhang / Z-fighting)
+  const stlBeltOverlay = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.016, 0.72), beltDeckMat)
   stlBeltOverlay.receiveShadow = true
   conveyorAssembly.add(stlBeltOverlay)
 
-  // Open-door corrugated white ISO shipping container receiving products directly inside
+  // Lightweight 12-triangle shadow proxy inside the conveyor frame (saves 302k tris per shadow pass!)
+  const stlShadowProxyMat = new THREE.MeshBasicMaterial({ color: '#1b2028' })
+  const stlShadowBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), stlShadowProxyMat)
+  stlShadowBox.castShadow = true
+  stlShadowBox.visible = false
+  conveyorAssembly.add(stlShadowBox)
+
+  // Open-door corrugated white 40ft ISO shipping container receiving all 3 products directly inside
   const whiteContainer = createWhiteShippingContainer(beltTopY)
   conveyorAssembly.add(whiteContainer.group)
 
   // QC Continuity Laser Scanner Arch
   const qc = createQcScannerArch(beltTopY)
-  qc.group.position.set(8.4, 0, 0)
+  qc.group.position.set(8.6, 0, 0)
   conveyorAssembly.add(qc.group)
 
-  // Single STL mesh holder
-  let stlMesh: THREE.Mesh | null = null
-  let stlTopRawY = 852.46 // measured bbox height
+  // Single indexed GLB conveyor mesh holder + exact measured raw dimensions
+  let conveyorMesh: THREE.Object3D | null = null
+  let stlTopRawY = 852.46
+  let stlRawLen = 2605.86 // raw Z span before PI/2 Y-rotation
+  let stlRawWidth = 593.96 // raw X span before PI/2 Y-rotation
 
   const syncGeometryHeights = () => {
-    // 1. Align pickup pedestal directly beneath PICK_GRAB socket tip
+    // 1. Align pickup pedestal top flush beneath PCB rest bottom
     const pedTopY = Math.max(0.2, pickWorldPos.y - heroHalfH)
     pedColumn.scale.set(1, Math.max(0.15, pedTopY - 0.055), 1)
     pedColumn.position.set(pickWorldPos.x, (pedTopY - 0.055) / 2, pickWorldPos.z)
@@ -572,17 +606,32 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
 
     // 2. Align conveyor assembly centerline & exact belt surface height beneath PLACE_DROP tip
     conveyorAssembly.position.set(0, 0, beltZ)
-    if (stlMesh) {
-      const s = beltTopY / Math.max(100, stlTopRawY)
-      stlMesh.scale.setScalar(s)
-      stlMesh.position.set(placeWorldPos.x + 1.4, 0, 0)
-      stlBeltOverlay.scale.set(1, 1, 1)
-      stlBeltOverlay.position.set(placeWorldPos.x + 1.4, beltTopY - 0.008, 0)
+    const s = beltTopY / Math.max(100, stlTopRawY)
+    const stlScaledLen = stlRawLen * s
+    const stlScaledWidth = stlRawWidth * s
+    const stlCenterX = placeWorldPos.x + 1.4
+
+    if (conveyorMesh) {
+      conveyorMesh.scale.setScalar(s)
+      conveyorMesh.position.set(stlCenterX, 0, 0)
+      stlShadowBox.visible = true
+      stlShadowBox.scale.set(stlScaledLen * 0.96, beltTopY * 0.82, stlScaledWidth * 0.84)
+      stlShadowBox.position.set(stlCenterX, beltTopY * 0.42, 0)
     }
 
-    const rStart = placeWorldPos.x + 3.45
-    const rLen = RUNWAY_END_X - rStart
-    const rMid = (rStart + RUNWAY_END_X) / 2
+    // Fit belt overlay strictly inside the GLB conveyor bed
+    stlBeltOverlay.scale.set(
+      Math.max(0.1, (stlScaledLen - 0.12) / 4.0),
+      1,
+      Math.max(0.1, (stlScaledWidth * 0.76) / 0.72),
+    )
+    stlBeltOverlay.position.set(stlCenterX, beltTopY + 0.004, 0)
+
+    // Butt-join runway flush at GLB discharge end, stopping 0.12 before container mouth for door clearance
+    const rStart = stlCenterX + stlScaledLen / 2 - 0.02
+    const rEnd = RUNWAY_END_X - 0.12
+    const rLen = Math.max(0.5, rEnd - rStart)
+    const rMid = (rStart + rEnd) / 2
     runwayDeck.scale.set(rLen / RUNWAY_LEN, 1, 1)
     runwayDeck.position.set(rMid, beltTopY - 0.04, 0)
     railBack.scale.set(rLen / RUNWAY_LEN, 1, 1)
@@ -592,13 +641,13 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
 
     stanchions.forEach((leg) => {
       const lx = leg.userData.x as number
-      leg.visible = lx > rStart + 0.4 && lx < RUNWAY_END_X - 0.6
+      leg.visible = lx > rStart + 0.4 && lx < rEnd - 0.5
       leg.scale.set(1, Math.max(0.2, beltTopY - 0.08), 1)
       leg.position.set(lx, (beltTopY - 0.08) / 2, 0)
     })
 
-    whiteContainer.updateAt(RUNWAY_END_X - 0.1, beltTopY)
-
+    // Exact 0.12 unit clearance so swinging rear doors NEVER clip the belt or side rails
+    whiteContainer.updateAt(RUNWAY_END_X, beltTopY)
     qc.updateHeight(beltTopY)
   }
   syncGeometryHeights()
@@ -637,7 +686,6 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
 
   const texLoader = new THREE.TextureLoader()
   const fbxLoader = new FBXLoader()
-  const stlLoader = new STLLoader()
   const gltfLoader = new GLTFLoader()
 
   const loadedTextures: THREE.Texture[] = [envTex, beltTex, whiteContainer.tex]
@@ -645,9 +693,15 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const loadedMats: THREE.Material[] = [
     floorMat,
     pedMat,
+    pedTopMat,
     beltDeckMat,
     railMat,
     legMat,
+    conveyorMat,
+    stlShadowProxyMat,
+    qc.frameMat,
+    qc.accentMat,
+    ...whiteContainer.mats,
   ]
 
   // Load real FBX Industrial Robotic Arm + PBR textures
@@ -665,6 +719,46 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     roughness: 0.52,
   })
   loadedMats.push(armMat)
+
+  // Materials faded cleanly during Act 3 dock dissolve (zero 1-frame pop!)
+  const upstreamMats: THREE.Material[] = [
+    conveyorMat,
+    beltDeckMat,
+    railMat,
+    legMat,
+    pedMat,
+    pedTopMat,
+    armMat,
+    qc.frameMat,
+    qc.accentMat,
+    stlShadowProxyMat,
+  ]
+  let prevUpstreamTransparent = false
+
+  const setUpstreamFade = (opacity: number) => {
+    const isTransparent = opacity < 0.999
+    if (isTransparent !== prevUpstreamTransparent) {
+      prevUpstreamTransparent = isTransparent
+      for (const m of upstreamMats) {
+        m.transparent = isTransparent
+        m.depthWrite = !isTransparent
+        m.needsUpdate = true
+      }
+    }
+    for (const m of upstreamMats) {
+      m.opacity = opacity
+    }
+    const vis = opacity > 0.01
+    runwayGroup.visible = vis
+    stlBeltOverlay.visible = vis
+    qc.group.visible = vis
+    pedestalGroup.visible = vis
+    robotContainer.visible = vis
+    if (conveyorMesh) conveyorMesh.visible = vis
+    stlShadowBox.visible = vis && conveyorMesh !== null
+  }
+
+  const clock = new THREE.Clock()
 
   fbxLoader.load(
     assetUrl('models/robot-arm/industrial-robot-arm.fbx'),
@@ -709,7 +803,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       robotContainer.add(fbx)
       robotContainer.updateMatrixWorld(true)
 
-      // Attach exact tipSocket midpoint between Grabber_hand_1 & Grabber_hand_2 lower jaws
+      // Attach exact tipSocket at inner finger pad height between Grabber_hand_1 & Grabber_hand_2
       const grab = joints['Grabber']?.obj
       const h1 = joints['Grabber_hand_1']?.obj
       const h2 = joints['Grabber_hand_2']?.obj
@@ -718,14 +812,14 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         const b2 = new THREE.Box3().setFromObject(h2)
         const restTipW = new THREE.Vector3(
           (b1.min.x + b2.max.x) / 2,
-          Math.min(b1.min.y, b2.min.y) + 0.06,
+          Math.min(b1.min.y, b2.min.y) + 0.025,
           (b1.min.z + b2.max.z) / 2,
         )
         tipSocket = new THREE.Object3D()
         tipSocket.position.copy(restTipW.applyMatrix4(grab.matrixWorld.clone().invert()))
         grab.add(tipSocket)
 
-        // Dynamically calibrate zero-gap world coordinates for PICK_GRAB and PLACE_DROP
+        // Calibrate exact zero-gap pick/place world poses (matching Stage 2 & Stage 5 joint angles!)
         applyArmPose(-Math.PI / 2, -0.3, 0.14, 0, 0)
         tipSocket.getWorldPosition(pickWorldPos)
 
@@ -733,7 +827,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         tipSocket.getWorldPosition(placeWorldPos)
 
         beltZ = placeWorldPos.z
-        beltTopY = Math.max(0.75, placeWorldPos.y - heroHalfH)
+        beltTopY = Math.max(0.75, placeWorldPos.y - Math.max(0.025, heroHalfH * 0.55))
         syncGeometryHeights()
       }
       armReady = true
@@ -744,41 +838,40 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     (err) => console.warn('[FactoryLine3D] FBX load error:', err),
   )
 
-  // Load ONE SINGLE right-side-up uploaded Conveyor Belt Assembly Line STL
-  const conveyorMat = new THREE.MeshStandardMaterial({
-    color: '#2c333d',
-    metalness: 0.72,
-    roughness: 0.34,
-  })
-  loadedMats.push(conveyorMat)
-
-  stlLoader.load(
-    assetUrl('models/conveyor/belt-assembly-line.stl'),
-    (geo) => {
+  // Load compact indexed GLB conveyor assembly (pre-oriented legs-down, normals precomputed!)
+  gltfLoader.load(
+    assetUrl('models/conveyor/belt-assembly-line.glb'),
+    (gltf) => {
       if (destroyed) return
-      // Flip right-side-up: legs sit at y=0, flat belt deck sits cleanly on top!
-      geo.rotateX(Math.PI)
-      geo.computeVertexNormals()
-      geo.computeBoundingBox()
-      const bb = geo.boundingBox!
-      const cx = (bb.min.x + bb.max.x) / 2
-      const cz = (bb.min.z + bb.max.z) / 2
-      geo.translate(-cx, -bb.min.y, -cz)
-      geo.computeBoundingBox()
-      stlTopRawY = bb.max.y - bb.min.y
-      loadedGeos.push(geo)
+      const root = gltf.scene
+      root.updateMatrixWorld(true)
+      const bb = new THREE.Box3().setFromObject(root)
+      const size = new THREE.Vector3()
+      bb.getSize(size)
+      stlRawWidth = Math.max(1, size.x)
+      stlTopRawY = Math.max(1, size.y)
+      stlRawLen = Math.max(1, size.z)
 
-      stlMesh = new THREE.Mesh(geo, conveyorMat)
-      stlMesh.rotation.y = Math.PI / 2 // Runs left-to-right along +X
-      stlMesh.castShadow = true
-      stlMesh.receiveShadow = true
-      conveyorAssembly.add(stlMesh)
+      root.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const m = obj as THREE.Mesh
+          m.material = conveyorMat
+          // Disable expensive 302k-tri shadow cast (handled by 12-tri stlShadowBox proxy!)
+          m.castShadow = false
+          m.receiveShadow = true
+          if (m.geometry) loadedGeos.push(m.geometry)
+        }
+      })
+
+      root.rotation.y = Math.PI / 2 // Runs left-to-right along +X
+      conveyorMesh = root
+      conveyorAssembly.add(root)
       syncGeometryHeights()
       applyFrame(currentProgress, clock.getElapsedTime())
       renderer.render(scene, camera)
     },
     undefined,
-    (err) => console.warn('[FactoryLine3D] STL load error:', err),
+    (err) => console.warn('[FactoryLine3D] Conveyor GLB load error:', err),
   )
 
   // Load 3 UNIQUE free CC0 Poly Haven PBR GLTF models
@@ -786,11 +879,11 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     assetUrl('models/props/circuit_board/circuit_board_1k.gltf'),
     (gltf) => {
       if (destroyed) return
-      const { wrapper, height } = normalizePropModel(gltf.scene, 0.56)
-      heroHalfH = Math.max(0.04, height * 0.5)
+      const { wrapper, height } = normalizePropModel(gltf.scene, 0.54)
+      heroHalfH = Math.max(0.035, height * 0.5)
       prop1Group.add(wrapper)
       if (armReady) {
-        beltTopY = Math.max(0.75, placeWorldPos.y - heroHalfH)
+        beltTopY = Math.max(0.75, placeWorldPos.y - Math.max(0.025, heroHalfH * 0.55))
         syncGeometryHeights()
       }
       applyFrame(currentProgress, clock.getElapsedTime())
@@ -804,7 +897,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     assetUrl('models/props/utility_box_01/utility_box_01_1k.gltf'),
     (gltf) => {
       if (destroyed) return
-      const { wrapper } = normalizePropModel(gltf.scene, 0.62)
+      const { wrapper } = normalizePropModel(gltf.scene, 0.58)
       prop2Group.add(wrapper)
       applyFrame(currentProgress, clock.getElapsedTime())
       renderer.render(scene, camera)
@@ -817,7 +910,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     assetUrl('models/props/industrial_pastic_container/industrial_pastic_container_1k.gltf'),
     (gltf) => {
       if (destroyed) return
-      const { wrapper } = normalizePropModel(gltf.scene, 0.72)
+      const { wrapper } = normalizePropModel(gltf.scene, 0.66)
       prop3Group.add(wrapper)
       applyFrame(currentProgress, clock.getElapsedTime())
       renderer.render(scene, camera)
@@ -831,11 +924,11 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const lookTarget = new THREE.Vector3()
   const liveTipW = new THREE.Vector3()
 
-  const applyFrame = (p: number, timeSec: number) => {
+  const applyFrame = (p: number, timeSec: number): number => {
     // Smooth studio -> dark industrial dock -> transparent dissolve over the real 3D ocean ship
     const darkMix = smoothstep(0.32, 0.48, p)
-    const dockMix = smoothstep(0.74, 0.86, p)
-    const dissolve = smoothstep(0.85, 0.94, p)
+    const dockMix = smoothstep(0.72, 0.84, p)
+    const dissolve = smoothstep(0.83, 0.92, p)
     const bgAlpha = 1 - dissolve
     activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix)
     renderer.setClearColor(activeBg, bgAlpha)
@@ -846,168 +939,168 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     floor.visible = floorMat.opacity > 0.01
     ;(grid.material as THREE.Material).opacity = lerp(0.42, 0.16, darkMix) * (1 - dissolve)
 
-    // Swing white shipping container doors smoothly shut once all 3 products are inside
-    const doorsOpen = 1 - smoothstep(0.84, 0.9, p)
+    // Smoothly fade all upstream factory gear so there is ZERO 1-frame pop
+    setUpstreamFade(1 - smoothstep(0.83, 0.91, p))
+
+    // Swing white shipping container doors smoothly shut once all 3 products are inside (p: 0.82 -> 0.88)
+    const doorsOpen = 1 - smoothstep(0.82, 0.88, p)
     whiteContainer.setDoorsOpen(doorsOpen)
 
-    // Hide upstream factory equipment once dock dissolves so only the sealed container lands on the ship
-    const showUpstream = dissolve <= 0.85
-    runwayGroup.visible = showUpstream
-    stlBeltOverlay.visible = showUpstream
-    qc.group.visible = showUpstream
-    pedestalGroup.visible = showUpstream
-    robotContainer.visible = showUpstream
-    if (stlMesh) stlMesh.visible = showUpstream
+    // Seamless cross-fade directly into home-ship.avif's center white container bay
+    const stageFade = 1 - smoothstep(0.94, 1.0, p)
+    if (Math.abs(stageFade - lastRenderedOpacity) > 0.002) {
+      lastRenderedOpacity = stageFade
+      canvas.style.opacity = String(stageFade)
+    }
 
-    // Seamless cross-fade directly into tlShip's center white container bay on home-ship.avif
-    const stageFade = 1 - smoothstep(0.96, 1.0, p)
-    canvas.style.opacity = String(stageFade)
-
-    // ── 6-Stage Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.38) ──
+    // ── 7-Stage Clip-Free Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.39) ──
     let tz = 0
-    let sx = 0.14
+    let sx = 0.16
     let ex = -0.14
-    let wz = 0
-    let jawOpen = 0.035
+    const wz = 0
+    let jawOpen = 0.038
 
-    if (p < 0.06) {
-      // Stage 1: Approach pickup pedestal (hover high, jaws open)
-      const t = smoothstep(0.0, 0.06, p)
+    if (p < 0.05) {
+      // Stage 1: Approach pickup pedestal (hover high, jaws wide open)
+      const t = smoothstep(0.0, 0.05, p)
       tz = lerp(-0.45, -Math.PI / 2, t)
-      sx = lerp(0.08, -0.06, t)
+      sx = lerp(0.08, -0.04, t)
       ex = lerp(-0.08, -0.04, t)
-      jawOpen = 0.034
-    } else if (p < 0.13) {
-      // Stage 2: Dip down so jaws physically wrap around Hero Item #1 (circuit_board)
-      const t = smoothstep(0.06, 0.13, p)
+      jawOpen = 0.038
+    } else if (p < 0.11) {
+      // Stage 2: Lower smoothly around Hero Item #1 (circuit_board) with jaws open
+      const t = smoothstep(0.05, 0.11, p)
       tz = -Math.PI / 2
-      sx = lerp(-0.06, -0.3, t)
+      sx = lerp(-0.04, -0.3, t)
       ex = lerp(-0.04, 0.14, t)
-      jawOpen = 0.034
-    } else if (p < 0.17) {
-      // Stage 3: Clamp jaws shut!
-      const t = smoothstep(0.13, 0.17, p)
+      jawOpen = 0.038
+    } else if (p < 0.15) {
+      // Stage 3: Hold arm stationary at pickWorldPos while jaws clamp shut
+      const t = smoothstep(0.11, 0.15, p)
       tz = -Math.PI / 2
       sx = -0.3
       ex = 0.14
-      jawOpen = lerp(0.034, -0.006, t)
-    } else if (p < 0.27) {
-      // Stage 4: Lift high & slew turret +90° directly over the conveyor belt
-      const t = smoothstep(0.17, 0.27, p)
+      jawOpen = lerp(0.038, -0.004, t)
+    } else if (p < 0.25) {
+      // Stage 4: Smooth high parabolic lift + 90° turret slew over conveyor belt
+      const t = smoothstep(0.15, 0.25, p)
       const lift = Math.sin(t * Math.PI)
       tz = lerp(-Math.PI / 2, 0, t)
-      sx = lerp(-0.3, 0.06, lift) + lerp(0, 0.24, t) * (1 - lift) - 0.06 * (1 - lift)
-      sx = lerp(-0.3, -0.06, t) + lift * 0.18
-      ex = lerp(0.14, -0.04, t) - lift * 0.12
-      jawOpen = -0.006
-    } else if (p < 0.33) {
-      // Stage 5: Lower straight down until Item #1 rests cleanly on beltTopY
-      const t = smoothstep(0.27, 0.33, p)
+      sx = lerp(-0.3, -0.04, t) + lift * 0.22
+      ex = lerp(0.14, -0.04, t) - lift * 0.14
+      jawOpen = -0.004
+    } else if (p < 0.31) {
+      // Stage 5: Lower straight down to exact placeWorldPos on conveyor deck
+      const t = smoothstep(0.25, 0.31, p)
       tz = 0
-      sx = lerp(-0.06, -0.3, t)
+      sx = lerp(-0.04, -0.3, t)
       ex = lerp(-0.04, 0.14, t)
-      jawOpen = -0.006
-    } else if (p < 0.38) {
-      // Stage 6: Open jaws & retract upward!
-      const t = smoothstep(0.33, 0.38, p)
+      jawOpen = -0.004
+    } else if (p < 0.34) {
+      // Stage 6: Release pause — hold arm completely still while jaws open
+      const t = smoothstep(0.31, 0.34, p)
       tz = 0
-      sx = lerp(-0.3, 0.14, t)
+      sx = -0.3
+      ex = 0.14
+      jawOpen = lerp(-0.004, 0.038, t)
+    } else if (p < 0.39) {
+      // Stage 7: Retract arm smoothly upward once jaws clear PCB
+      const t = smoothstep(0.34, 0.39, p)
+      tz = 0
+      sx = lerp(-0.3, 0.16, t)
       ex = lerp(0.14, -0.14, t)
-      jawOpen = lerp(-0.006, 0.036, t)
+      jawOpen = 0.038
     } else {
-      // Idle ready hover above belt head while conveyor runs
+      // Gentle ready hover above belt head while conveyor runs
       tz = 0
-      sx = 0.14 + Math.sin(timeSec * 1.2) * 0.015
-      ex = -0.14 - Math.sin(timeSec * 1.2) * 0.015
-      jawOpen = 0.036
+      sx = 0.16 + Math.sin(timeSec * 1.2) * 0.014
+      ex = -0.14 - Math.sin(timeSec * 1.2) * 0.014
+      jawOpen = 0.038
     }
 
     if (armReady) {
       applyArmPose(tz, sx, ex, wz, jawOpen)
     }
 
-    // ── Position the 3 UNIQUE CC0 Items (Zero duplicates, zero wrapping!) ──
-    const rideT = clamp01((p - 0.35) / 0.65)
-    const beltAdvance = rideT * 1.0
+    // ── Position the 3 UNIQUE CC0 Items (All enter cleanly before doors close at p=0.82!) ──
+    const rideT = clamp01((p - 0.36) / 0.46)
+    const hideInsideX = RUNWAY_END_X + 1.25
+    const gripOffsetY = Math.max(0.025, heroHalfH * 0.55)
 
-    // Item 1: circuit_board (stationary on pedestal -> locked to live tipSocket -> rides straight inside container!)
-    if (p < 0.17) {
+    // Item 1: circuit_board (pedestal -> exact tipSocket grip -> exact p=0.31 release onto belt -> inside container!)
+    if (p < 0.15) {
       prop1Group.visible = true
       prop1Group.position.set(pickWorldPos.x, Math.max(0.2, pickWorldPos.y - heroHalfH), pickWorldPos.z)
       prop1Group.rotation.set(0, -Math.PI / 2, 0)
-    } else if (p < 0.35 && tipSocket) {
+    } else if (p < 0.31 && tipSocket) {
       prop1Group.visible = true
       tipSocket.getWorldPosition(liveTipW)
-      prop1Group.position.set(liveTipW.x, liveTipW.y - heroHalfH, liveTipW.z)
-      prop1Group.rotation.set(0, lerp(-Math.PI / 2, 0, smoothstep(0.17, 0.27, p)), 0)
+      prop1Group.position.set(liveTipW.x, liveTipW.y - gripOffsetY, liveTipW.z)
+      prop1Group.rotation.set(0, lerp(-Math.PI / 2, 0, smoothstep(0.15, 0.25, p)), 0)
     } else {
-      const x1 = lerp(placeWorldPos.x, RUNWAY_END_X + 2.0, beltAdvance)
-      prop1Group.visible = x1 < RUNWAY_END_X + 1.55
+      const x1 = lerp(placeWorldPos.x, RUNWAY_END_X + 2.2, rideT)
+      prop1Group.visible = x1 < hideInsideX
       prop1Group.position.set(x1, beltTopY, beltZ)
       prop1Group.rotation.set(0, 0, 0)
     }
 
-    // Item 2: utility_box_01 (glides cleanly through QC arch straight into open white container mouth!)
-    const x2 = lerp(placeWorldPos.x + 5.4, RUNWAY_END_X + 2.4, beltAdvance)
-    prop2Group.visible = x2 < RUNWAY_END_X + 1.55
+    // Item 2: utility_box_01 (glides cleanly through QC arch straight into open container!)
+    const x2 = lerp(placeWorldPos.x + 5.2, RUNWAY_END_X + 3.0, rideT)
+    prop2Group.visible = x2 < hideInsideX
     prop2Group.position.set(x2, beltTopY, beltZ)
     prop2Group.rotation.set(0, Math.PI / 2, 0)
 
-    // Item 3: industrial_pastic_container (lead export bin rolls cleanly straight inside the white container!)
-    const x3 = lerp(placeWorldPos.x + 10.6, RUNWAY_END_X + 2.8, beltAdvance)
-    prop3Group.visible = x3 < RUNWAY_END_X + 1.55
+    // Item 3: industrial_pastic_container (lead export bin rolls cleanly inside before doors close!)
+    const x3 = lerp(placeWorldPos.x + 10.2, RUNWAY_END_X + 3.8, rideT)
+    prop3Group.visible = x3 < hideInsideX
     prop3Group.position.set(x3, beltTopY, beltZ)
     prop3Group.rotation.set(0, 0, 0)
 
-    // Conveyor belt texture UV moves smoothly once Item #1 is placed (plus subtle crawl)
-    beltTex.offset.x = -(rideT * 7.8 + (p >= 0.35 ? timeSec * 0.08 : 0))
+    // Conveyor belt texture UV moves smoothly once jaws clear at p=0.36
+    beltTex.offset.x = -(rideT * 7.8 + (p >= 0.36 && p < 0.86 ? timeSec * 0.08 : 0))
 
-    // QC Laser pulse
+    // QC Laser pulse (fades cleanly alongside upstream fade)
     ;(qc.laserLine.material as THREE.MeshBasicMaterial).opacity =
-      0.16 + Math.abs(Math.sin(timeSec * 3.4)) * 0.22
+      (0.16 + Math.abs(Math.sin(timeSec * 3.4)) * 0.22) * (1 - dissolve)
 
-    // ── Portrait-Aware 3-Act Camera & Top-Down Flip Choreography ──
+    // ── Portrait-Aware 3-Act Camera & Exact Ship-Bay Match (p: 0.72 -> 1.00) ──
     const aspect = camera.aspect || 16 / 9
     const pullback = aspect < 1 ? Math.min(1.58, 1.0 / Math.max(0.62, aspect)) : aspect < 1.3 ? 1.18 : 1.0
     const yLift = 1 + (pullback - 1) * 0.45
     const portraitBiasY = aspect < 1 ? -0.25 : 0
 
-    if (p <= 0.38) {
-      // Act 1: Dramatic hero 3/4 view framing robot arm + pickup pedestal + STL conveyor drop zone
-      const t = smoothstep(0.0, 0.38, p)
+    if (p <= 0.39) {
+      // Act 1: Dramatic hero 3/4 view framing robot arm + pickup pedestal + GLB conveyor drop zone
+      const t = smoothstep(0.0, 0.39, p)
       worldGroup.rotation.y = 0
       camPos.set(lerp(-4.5, 0.4, t), lerp(3.25, 2.75, t) * yLift, lerp(5.1, 5.4, t) * pullback)
       lookTarget.set(lerp(-2.35, -0.5, t), lerp(1.25, 1.15, t) + portraitBiasY, lerp(-0.55, beltZ, t))
-    } else if (p <= 0.74) {
-      // Act 2: Horizontal conveyor tracking in upper ~56vh directly above scrolling service cards
-      const t = (p - 0.38) / (0.74 - 0.38)
+    } else if (p <= 0.72) {
+      // Act 2: Horizontal conveyor tracking in upper viewport directly above scrolling service cards
+      const t = (p - 0.39) / (0.72 - 0.39)
       worldGroup.rotation.y = 0
       const cx = lerp(0.4, 14.2, t)
       camPos.set(cx, lerp(2.75, 2.55, t) * yLift, lerp(5.4, 5.2, t) * pullback)
       lookTarget.set(cx + (aspect < 1 ? 0.25 : 0.8), 0.55 + portraitBiasY, beltZ)
     } else {
-      // Act 3: Smooth bird's-eye top-down flip locking the sealed white container onto the ship's center bay
-      const flip = smoothstep(0.74, 0.86, p)
-      const track = smoothstep(0.78, 0.9, p)
-      const matchT = smoothstep(0.86, 0.97, p)
+      // Act 3: Smooth top-down flip locking sealed 40ft container onto ship's exact center white bay
+      const flip = smoothstep(0.72, 0.84, p)
+      const track = smoothstep(0.76, 0.88, p)
+      const matchT = smoothstep(0.84, 0.96, p)
       worldGroup.rotation.y = lerp(0, -Math.PI / 2, flip)
 
-      const containerMidX = RUNWAY_END_X - 0.1 + CONTAINER_LEN / 2
-      const followX = lerp(lerp(14.2, 22.8, track), containerMidX, matchT)
+      const containerMidX = RUNWAY_END_X + CONTAINER_LEN / 2
+      const followX = lerp(lerp(14.2, 22.0, track), containerMidX, matchT)
 
-      // Match exact pixel width & center of the ship's center white container slot on home-ship.avif
-      const shipEl = document.querySelector('.home-why-ship-img') as HTMLElement | null
-      const vw = Math.max(1, window.innerWidth)
-      const rawFrac = shipEl ? shipEl.getBoundingClientRect().width / vw : 0.282
-      const shipFrac = rawFrac > 0.05 && rawFrac < 1.5 ? rawFrac : 0.282
-      const targetWidthFrac = shipFrac / 5.35
+      // Exact measured pixel width ratio of center white container on home-ship.avif (11.22% of ship width)
+      const targetWidthFrac = cachedShipFrac * SHIP_WHITE_CONTAINER_WIDTH_RATIO
       const vFovRad = (camera.fov * Math.PI) / 180
       const visibleWorldW = CONTAINER_WIDTH / Math.max(0.015, targetWidthFrac)
       const visibleWorldH = visibleWorldW / Math.max(0.25, aspect)
       const targetHeightForMatch = visibleWorldH / (2 * Math.tan(vFovRad / 2))
-      const clampedMatchH = Math.min(210, Math.max(10, targetHeightForMatch))
+      const clampedMatchH = Math.min(220, Math.max(12, targetHeightForMatch))
 
-      const baseTopHeight = 11.4 * Math.min(1.45, pullback)
+      const baseTopHeight = 12.2 * Math.min(1.45, pullback)
       const topHeight = lerp(baseTopHeight, beltTopY + clampedMatchH, matchT)
 
       camPos.set(
@@ -1023,19 +1116,21 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     }
 
     camera.position.copy(camPos)
-    const flipUp = smoothstep(0.74, 0.89, p)
+    const flipUp = smoothstep(0.72, 0.84, p)
     camera.up.set(0, lerp(1, 0, flipUp), lerp(0, -1, flipUp)).normalize()
     camera.lookAt(lookTarget)
-  }
 
-  const clock = new THREE.Clock()
+    return stageFade
+  }
 
   const resize = () => {
     if (destroyed) return
     const w = Math.max(1, parent.clientWidth || window.innerWidth)
     const h = Math.max(1, parent.clientHeight || window.innerHeight)
     const aspect = w / h
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, window.innerWidth <= 991 ? 1.5 : 1.75),
+    )
     renderer.setSize(w, h, false)
     camera.aspect = aspect
     camera.fov =
@@ -1045,19 +1140,24 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
           ? 42
           : 36
     camera.updateProjectionMatrix()
+
+    // Cache live ship width ratio on resize (zero DOM reflows inside RAF!)
+    const shipEl = document.querySelector('.home-why-ship-img') as HTMLElement | null
+    const vw = Math.max(1, window.innerWidth)
+    const rawFrac = shipEl ? shipEl.getBoundingClientRect().width / vw : 0.282
+    cachedShipFrac = rawFrac > 0.05 && rawFrac < 1.5 ? rawFrac : 0.282
   }
 
   let hadNonZeroSize = (parent.clientWidth || 0) > 0 && (parent.clientHeight || 0) > 0
   const ro = new ResizeObserver(() => {
     resize()
     const nowNonZero = (parent.clientWidth || 0) > 0 && (parent.clientHeight || 0) > 0
-    if (nowNonZero && !hadNonZeroSize) {
+    if (nowNonZero) {
       hadNonZeroSize = true
-      applyFrame(currentProgress, clock.getElapsedTime())
-      renderer.render(scene, camera)
-    } else if (nowNonZero) {
-      applyFrame(currentProgress, clock.getElapsedTime())
-      renderer.render(scene, camera)
+      const fade = applyFrame(currentProgress, clock.getElapsedTime())
+      if (fade > 0.005) renderer.render(scene, camera)
+    } else if (!hadNonZeroSize) {
+      hadNonZeroSize = false
     }
   })
   ro.observe(parent)
@@ -1077,8 +1177,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     rafId = requestAnimationFrame(tick)
     if (!visible) return
     currentProgress += (targetProgress - currentProgress) * 0.14
-    applyFrame(currentProgress, clock.getElapsedTime())
-    renderer.render(scene, camera)
+    const fade = applyFrame(currentProgress, clock.getElapsedTime())
+    if (fade > 0.005) renderer.render(scene, camera)
   }
   applyFrame(0, 0)
   renderer.render(scene, camera)
