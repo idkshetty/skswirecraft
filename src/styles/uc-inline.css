@@ -2417,10 +2417,10 @@ html::-webkit-scrollbar {
   min-height: 100dvh;
   clip-path: polygon(
     0 0,
-    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 0vh,
-    calc((var(--overlap-clip, -80) * 1vw) + 14vh) 50vh,
-    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 100vh,
-    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 100%,
+    calc((var(--overlap-clip, -80) * 1vw) - 20vh) 0vh,
+    calc((var(--overlap-clip, -80) * 1vw) + 8vh) 50vh,
+    calc((var(--overlap-clip, -80) * 1vw) - 20vh) 100vh,
+    calc((var(--overlap-clip, -80) * 1vw) - 20vh) 100%,
     0 100%
   ) !important;
 }
