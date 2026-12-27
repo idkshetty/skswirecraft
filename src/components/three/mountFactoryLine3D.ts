@@ -120,6 +120,9 @@ function createCorrugatedWhiteTexture(): THREE.CanvasTexture {
   return tex
 }
 
+const CONTAINER_LEN = 4.8
+const CONTAINER_WIDTH = 2.05
+
 /**
  * Builds an open-door corrugated white ISO shipping container aligned flush at `entryX`
  * so the conveyor belt feeds finished SKS Wirecraft products directly inside.
@@ -128,6 +131,7 @@ function createWhiteShippingContainer(beltTopY: number): {
   group: THREE.Group
   tex: THREE.CanvasTexture
   updateAt: (entryX: number, topY: number) => void
+  setDoorsOpen: (open01: number) => void
 } {
   const group = new THREE.Group()
   const tex = createCorrugatedWhiteTexture()
@@ -154,8 +158,8 @@ function createWhiteShippingContainer(beltTopY: number): {
     metalness: 0.22,
   })
 
-  const LEN = 4.8
-  const WIDTH = 2.05
+  const LEN = CONTAINER_LEN
+  const WIDTH = CONTAINER_WIDTH
   const WALL_T = 0.09
   const CLEAR_H = 1.35 // Clear interior height above belt deck
 
@@ -272,8 +276,14 @@ function createWhiteShippingContainer(beltTopY: number): {
     doorRightPivot.position.set(entryX + 0.02, wallMidY - 0.02, WIDTH / 2 - 0.05)
   }
 
+  const setDoorsOpen = (open01: number) => {
+    const rad = (clamp01(open01) * 125 * Math.PI) / 180
+    doorLeftPivot.rotation.y = -rad
+    doorRightPivot.rotation.y = rad
+  }
+
   updateAt(20.6, beltTopY)
-  return { group, tex, updateAt }
+  return { group, tex, updateAt, setDoorsOpen }
 }
 
 /**
@@ -401,7 +411,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environment = envTex
 
-  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 120)
+  const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 250)
   camera.position.set(-4.6, 3.3, 5.4)
   camera.lookAt(-2.1, 1.35, -0.3)
 
@@ -824,8 +834,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const applyFrame = (p: number, timeSec: number) => {
     // Smooth studio -> dark industrial dock -> transparent dissolve over the real 3D ocean ship
     const darkMix = smoothstep(0.32, 0.48, p)
-    const dockMix = smoothstep(0.74, 0.88, p)
-    const dissolve = smoothstep(0.85, 0.95, p)
+    const dockMix = smoothstep(0.74, 0.86, p)
+    const dissolve = smoothstep(0.85, 0.94, p)
     const bgAlpha = 1 - dissolve
     activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix)
     renderer.setClearColor(activeBg, bgAlpha)
@@ -836,8 +846,21 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     floor.visible = floorMat.opacity > 0.01
     ;(grid.material as THREE.Material).opacity = lerp(0.42, 0.16, darkMix) * (1 - dissolve)
 
-    // Smooth cross-fade of the 3D white container directly into the ship's center container bay
-    const stageFade = 1 - smoothstep(0.93, 1.0, p)
+    // Swing white shipping container doors smoothly shut once all 3 products are inside
+    const doorsOpen = 1 - smoothstep(0.84, 0.9, p)
+    whiteContainer.setDoorsOpen(doorsOpen)
+
+    // Hide upstream factory equipment once dock dissolves so only the sealed container lands on the ship
+    const showUpstream = dissolve <= 0.85
+    runwayGroup.visible = showUpstream
+    stlBeltOverlay.visible = showUpstream
+    qc.group.visible = showUpstream
+    pedestalGroup.visible = showUpstream
+    robotContainer.visible = showUpstream
+    if (stlMesh) stlMesh.visible = showUpstream
+
+    // Seamless cross-fade directly into tlShip's center white container bay on home-ship.avif
+    const stageFade = 1 - smoothstep(0.96, 1.0, p)
     canvas.style.opacity = String(stageFade)
 
     // ── 6-Stage Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.38) ──
@@ -963,22 +986,39 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       camPos.set(cx, lerp(2.75, 2.55, t) * yLift, lerp(5.4, 5.2, t) * pullback)
       lookTarget.set(cx + (aspect < 1 ? 0.25 : 0.8), 0.55 + portraitBiasY, beltZ)
     } else {
-      // Act 3: Smooth bird's-eye top-down flip aiming the belt straight down into the ocean ship!
-      const flip = smoothstep(0.74, 0.89, p)
-      const track = smoothstep(0.78, 1.0, p)
-      const pullOut = smoothstep(0.88, 1.0, p)
+      // Act 3: Smooth bird's-eye top-down flip locking the sealed white container onto the ship's center bay
+      const flip = smoothstep(0.74, 0.86, p)
+      const track = smoothstep(0.78, 0.9, p)
+      const matchT = smoothstep(0.86, 0.97, p)
       worldGroup.rotation.y = lerp(0, -Math.PI / 2, flip)
-      const followX = lerp(14.2, 22.8, track)
-      const topHeight = lerp(11.4, 17.5, pullOut) * Math.min(1.45, pullback)
+
+      const containerMidX = RUNWAY_END_X - 0.1 + CONTAINER_LEN / 2
+      const followX = lerp(lerp(14.2, 22.8, track), containerMidX, matchT)
+
+      // Match exact pixel width & center of the ship's center white container slot on home-ship.avif
+      const shipEl = document.querySelector('.home-why-ship-img') as HTMLElement | null
+      const vw = Math.max(1, window.innerWidth)
+      const rawFrac = shipEl ? shipEl.getBoundingClientRect().width / vw : 0.282
+      const shipFrac = rawFrac > 0.05 && rawFrac < 1.5 ? rawFrac : 0.282
+      const targetWidthFrac = shipFrac / 5.35
+      const vFovRad = (camera.fov * Math.PI) / 180
+      const visibleWorldW = CONTAINER_WIDTH / Math.max(0.015, targetWidthFrac)
+      const visibleWorldH = visibleWorldW / Math.max(0.25, aspect)
+      const targetHeightForMatch = visibleWorldH / (2 * Math.tan(vFovRad / 2))
+      const clampedMatchH = Math.min(210, Math.max(10, targetHeightForMatch))
+
+      const baseTopHeight = 11.4 * Math.min(1.45, pullback)
+      const topHeight = lerp(baseTopHeight, beltTopY + clampedMatchH, matchT)
+
       camPos.set(
         lerp(followX, beltZ, flip),
         lerp(2.55 * yLift, topHeight, flip),
-        lerp(5.2 * pullback, followX + 0.65, flip),
+        lerp(5.2 * pullback, lerp(followX + 0.65, containerMidX, matchT), flip),
       )
       lookTarget.set(
         lerp(followX + 0.8, beltZ, flip),
         lerp(0.55 + portraitBiasY, beltTopY, flip),
-        lerp(beltZ, followX + 1.35, flip),
+        lerp(beltZ, lerp(followX + 1.35, containerMidX, matchT), flip),
       )
     }
 

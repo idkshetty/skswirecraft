@@ -40,6 +40,8 @@ export function initExactHome(
 ): ExactHomeController {
   const cleanups: (() => void)[] = []
   const timelines: (gsap.core.Timeline | gsap.core.Tween)[] = []
+  const mm = gsap.matchMedia()
+  cleanups.push(() => mm.revert())
 
   const cinematicSmooth = CustomEase.create('cinematicSmooth', '0.25, 0.1, 0.25, 1')
   const cinematicSilk = CustomEase.create('cinematicSilk', '0.45, 0.05, 0.55, 0.95')
@@ -252,7 +254,7 @@ export function initExactHome(
       const getMainScrollDist = () => {
         const vw = window.innerWidth
         const bw = mainInner.offsetWidth || Math.round(mainInner.getBoundingClientRect().width)
-        return Math.max(0, bw - vw * 0.82)
+        return Math.max(0, bw - vw * (vw <= 767 ? 0.92 : 0.82))
       }
       const getLabelDist = () => Math.max(600, labelEl?.offsetWidth || labelEl?.scrollWidth || 1500)
 
@@ -431,20 +433,28 @@ export function initExactHome(
       }
 
       const items = whyWrap.querySelectorAll('.home-why-main-item')
-      items.forEach((item, r) => {
-        const isEven = r % 2 === 0
-        const isLast = r === items.length - 1
-        const xBase = isLast ? 0 : isEven ? -100 : 100
-        const yBase = 100
-        const tlItem = gsap.timeline({
-          scrollTrigger: { trigger: item, start: 'top bottom', end: 'top center-=20%', scrub: 1 },
-        })
-        timelines.push(tlItem)
-        tlItem
-          .fromTo(item.querySelector('.home-why-main-item-ic'), { x: xBase, y: yBase }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-          .fromTo(item.querySelector('.home-why-main-item-title'), { x: xBase * 1.5, y: yBase * 1.5 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-          .fromTo(item.querySelector('.home-why-main-item-desc'), { x: xBase * 2, y: yBase * 2 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-      })
+      mm.add(
+        {
+          isPhone: '(max-width: 767px)',
+          isDesktopOrTab: '(min-width: 768px)',
+        },
+        (context) => {
+          const { isPhone } = context.conditions as { isPhone: boolean; isDesktopOrTab: boolean }
+          items.forEach((item, r) => {
+            const isEven = r % 2 === 0
+            const isLast = !isPhone && r === items.length - 1
+            const xBase = isPhone ? (isEven ? -28 : 28) : isLast ? 0 : isEven ? -100 : 100
+            const yBase = isPhone ? 42 : 100
+            const tlItem = gsap.timeline({
+              scrollTrigger: { trigger: item, start: 'top bottom', end: 'top center-=20%', scrub: 1 },
+            })
+            tlItem
+              .fromTo(item.querySelector('.home-why-main-item-ic'), { x: xBase, y: yBase }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
+              .fromTo(item.querySelector('.home-why-main-item-title'), { x: xBase * (isPhone ? 1 : 1.5), y: yBase * (isPhone ? 1.15 : 1.5) }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
+              .fromTo(item.querySelector('.home-why-main-item-desc'), { x: xBase * (isPhone ? 1 : 2), y: yBase * (isPhone ? 1.3 : 2) }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
+          })
+        },
+      )
     }
   }
 
@@ -469,7 +479,7 @@ export function initExactHome(
       timelines.push(tlOverlapIn)
       tlOverlapIn
         .fromTo(testiEl, { '--overlap-clip': -60 } as gsap.TweenVars, { '--overlap-clip': 210, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
-        .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1 }, { yPercent: 0, scale: 1.25, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
+        .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1, rotation: 0 }, { yPercent: 0, scale: 1.25, rotation: 0, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
         .fromTo(
           testiWrap.querySelector('.home-testi-plane-img-shadow'),
           { '--pos-x': -5, '--pos-y': 0, '--scale': 0.9 } as gsap.TweenVars,
@@ -487,39 +497,53 @@ export function initExactHome(
   }
 
   // ════════════════════════════════════════════════════════════════
-  // 6. PARTNERS GRID — 5-COLUMN DESKTOP GRID & BATCH REVEAL
+  // 6. PARTNERS GRID — RESPONSIVE ROW PADDING & BATCH REVEAL
   // ════════════════════════════════════════════════════════════════
   const partnersWrap = q('.home-partners-wrap')
   if (partnersWrap) {
-    partnersWrap.querySelectorAll('[data-partners-placeholder]').forEach((el) => el.remove())
-    const cols = 5
-    const emptyProto = partnersWrap.querySelector('.home-partners-item.is-empty')
-    if (emptyProto) {
-      partnersWrap.querySelectorAll('.home-partners-list').forEach((list) => {
-        const count = list.querySelectorAll('.home-partners-item:not(.is-empty)').length
-        const rem = count % cols
-        if (rem !== 0) {
-          for (let i = 0; i < cols - rem; i++) {
-            const clone = emptyProto.cloneNode(true) as HTMLElement
-            clone.setAttribute('data-partners-placeholder', '')
-            list.appendChild(clone)
-          }
+    mm.add(
+      {
+        isDesktop: '(min-width: 992px)',
+        isTablet: '(min-width: 768px) and (max-width: 991px)',
+        isMobile: '(max-width: 767px)',
+      },
+      (context) => {
+        const { isDesktop, isMobile } = context.conditions as {
+          isDesktop: boolean
+          isTablet: boolean
+          isMobile: boolean
         }
-      })
-    }
+        partnersWrap.querySelectorAll('[data-partners-placeholder]').forEach((el) => el.remove())
+        const cols = isMobile ? 2 : isDesktop ? 5 : 4
+        const emptyProto = partnersWrap.querySelector('.home-partners-item.is-empty')
+        if (emptyProto) {
+          partnersWrap.querySelectorAll('.home-partners-list').forEach((list) => {
+            const count = list.querySelectorAll('.home-partners-item:not(.is-empty)').length
+            const rem = count % cols
+            if (rem !== 0) {
+              for (let i = 0; i < cols - rem; i++) {
+                const clone = emptyProto.cloneNode(true) as HTMLElement
+                clone.setAttribute('data-partners-placeholder', '')
+                list.appendChild(clone)
+              }
+            }
+          })
+        }
 
-    const tiles = partnersWrap.querySelectorAll('.home-partners-item')
-    if (tiles.length) {
-      gsap.set(tiles, { autoAlpha: 0, y: f(45, 'rem') })
-      ScrollTrigger.batch(tiles, {
-        start: 'top 88%',
-        batchMax: 5,
-        once: true,
-        onEnter: (batch) => {
-          gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.1, ease: 'power3.out' })
-        },
-      })
-    }
+        const tiles = partnersWrap.querySelectorAll('.home-partners-item')
+        if (tiles.length) {
+          gsap.set(tiles, { autoAlpha: 0, y: f(45, 'rem') })
+          ScrollTrigger.batch(tiles, {
+            start: 'top 88%',
+            batchMax: isDesktop ? 5 : 4,
+            once: true,
+            onEnter: (batch) => {
+              gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.1, ease: 'power3.out' })
+            },
+          })
+        }
+      },
+    )
   }
 
   // ════════════════════════════════════════════════════════════════
