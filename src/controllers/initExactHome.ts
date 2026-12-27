@@ -478,7 +478,7 @@ export function initExactHome(
       })
       timelines.push(tlOverlapIn)
       tlOverlapIn
-        .fromTo(testiEl, { '--overlap-clip': -60 } as gsap.TweenVars, { '--overlap-clip': 210, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
+        .fromTo(testiEl, { '--overlap-clip': -80 } as gsap.TweenVars, { '--overlap-clip': 220, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
         .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1, rotation: 0 }, { yPercent: 0, scale: 1.25, rotation: 0, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
         .fromTo(
           testiWrap.querySelector('.home-testi-plane-img-shadow'),

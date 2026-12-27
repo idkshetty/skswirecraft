@@ -1,4 +1,4 @@
-﻿/* Auto-generated verbatim inline CSS & keyframes from https://unitedcarriers.com/ */
+/* Auto-generated verbatim inline CSS & keyframes from https://unitedcarriers.com/ */
 
 @keyframes spin { 
   0% { transform: rotate(0deg); }
@@ -2376,7 +2376,7 @@ html::-webkit-scrollbar {
   position: relative !important;
   z-index: 4 !important;
   margin-top: -185vh !important;
-  --overlap-clip: -60;
+  --overlap-clip: -80;
 }
 
 .home-exact-root .home-testi-plane {
@@ -2391,7 +2391,7 @@ html::-webkit-scrollbar {
   opacity: 1 !important;
   pointer-events: none !important;
   will-change: transform, opacity;
-  transform: translate3d(calc((var(--overlap-clip, -60) * 1vw) - 50vw), 0, 0) !important;
+  transform: translate3d(calc((var(--overlap-clip, -80) * 1vw) - 50vw), 0, 0) !important;
 }
 
 /* No !important on transform so GSAP scale (1 -> 1.25) works cleanly */
@@ -2417,10 +2417,10 @@ html::-webkit-scrollbar {
   min-height: 100dvh;
   clip-path: polygon(
     0 0,
-    calc(var(--overlap-clip, -60) * 1vw) 0vh,
-    calc((var(--overlap-clip, -60) * 1vw) + 8vw) 50vh,
-    calc(var(--overlap-clip, -60) * 1vw) 100vh,
-    calc(var(--overlap-clip, -60) * 1vw) 100%,
+    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 0vh,
+    calc((var(--overlap-clip, -80) * 1vw) + 14vh) 50vh,
+    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 100vh,
+    calc((var(--overlap-clip, -80) * 1vw) - 14vh) 100%,
     0 100%
   ) !important;
 }
