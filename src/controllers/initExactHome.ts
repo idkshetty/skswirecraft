@@ -21,11 +21,10 @@ function f(val: number, unit: 'rem' | 'vh' | 'vw'): number {
 }
 
 function getOceanDefaults() {
-  const w = window.innerWidth
   return {
-    minDistance: w > 991 ? 8 : 12,
-    wakeStartY: w > 991 ? -0.5 : -0.2,
-    wakeWidth: w > 991 ? 2.2 : 1.9,
+    minDistance: 8,
+    wakeStartY: -0.5,
+    wakeWidth: 2.2,
     overlayScale: 1 / 0.082,
   }
 }
@@ -41,8 +40,6 @@ export function initExactHome(
 ): ExactHomeController {
   const cleanups: (() => void)[] = []
   const timelines: (gsap.core.Timeline | gsap.core.Tween)[] = []
-  const mm = gsap.matchMedia()
-  cleanups.push(() => mm.revert())
 
   const cinematicSmooth = CustomEase.create('cinematicSmooth', '0.25, 0.1, 0.25, 1')
   const cinematicSilk = CustomEase.create('cinematicSilk', '0.45, 0.05, 0.55, 0.95')
@@ -54,7 +51,7 @@ export function initExactHome(
   qa('img').forEach((img) => img.removeAttribute('loading'))
 
   // ════════════════════════════════════════════════════════════════
-  // 1. HERO + 3D GLOBE (exact Home.Hero)
+  // 1. HERO + 3D GLOBE (exact desktop Home.Hero on ALL devices)
   // ════════════════════════════════════════════════════════════════
   const heroWrap = q('.home-hero-wrap')
   const globeCanvas = q('#globe') as HTMLCanvasElement | null
@@ -68,7 +65,6 @@ export function initExactHome(
 
   const initHeroHiddenState = () => {
     if (!heroWrap) return
-    const isWide = window.innerWidth > 767
     const globeEl = heroWrap.querySelector('.home-hero-globe')
     const orange = heroWrap.querySelector('.home-hero-globe-shadow.orange')
     const blue = heroWrap.querySelector('.home-hero-globe-shadow.blue')
@@ -77,23 +73,13 @@ export function initExactHome(
     const canvas = heroWrap.querySelector('.home-hero-canvas')
     const textWrap = heroWrap.querySelector('.home-hero-text-wrap')
 
-    if (isWide) {
-      if (globeEl) gsap.set(globeEl, { scale: 0.4, xPercent: 20 })
-      if (canvas) gsap.set(canvas, { autoAlpha: 0 })
-      if (blur) gsap.set(blur, { autoAlpha: 0, scale: 0.8 })
-      if (orange) gsap.set(orange, { scale: 0.9, y: 20, autoAlpha: 0, filter: 'blur(20px)' })
-      if (blue) gsap.set(blue, { scale: 0.9, autoAlpha: 0, filter: 'blur(20px)' })
-      if (plus.length) gsap.set(plus, { scale: 1.1, autoAlpha: 0, filter: 'blur(20px)' })
-      if (textWrap) gsap.set(textWrap, { autoAlpha: 0, y: 24 })
-    } else {
-      if (globeEl) gsap.set(globeEl, { scale: 0.72, xPercent: 0 })
-      if (canvas) gsap.set(canvas, { autoAlpha: 0 })
-      if (blur) gsap.set(blur, { autoAlpha: 0, scale: 0.85 })
-      if (orange) gsap.set(orange, { scale: 0.92, y: 12, autoAlpha: 0, filter: 'blur(12px)' })
-      if (blue) gsap.set(blue, { scale: 0.92, autoAlpha: 0, filter: 'blur(12px)' })
-      if (plus.length) gsap.set(plus, { scale: 1.05, autoAlpha: 0, filter: 'blur(12px)' })
-      if (textWrap) gsap.set(textWrap, { autoAlpha: 0, y: 18 })
-    }
+    if (globeEl) gsap.set(globeEl, { scale: 0.4, xPercent: 20 })
+    if (canvas) gsap.set(canvas, { autoAlpha: 0 })
+    if (blur) gsap.set(blur, { autoAlpha: 0, scale: 0.8 })
+    if (orange) gsap.set(orange, { scale: 0.9, y: 20, autoAlpha: 0, filter: 'blur(20px)' })
+    if (blue) gsap.set(blue, { scale: 0.9, autoAlpha: 0, filter: 'blur(20px)' })
+    if (plus.length) gsap.set(plus, { scale: 1.1, autoAlpha: 0, filter: 'blur(20px)' })
+    if (textWrap) gsap.set(textWrap, { autoAlpha: 0, y: 24 })
   }
   initHeroHiddenState()
 
@@ -122,28 +108,24 @@ export function initExactHome(
     if (textWrap) tl.to(textWrap, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 0.15)
     if (labels.length) tl.fromTo(labels, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.03 }, 0.35)
 
-    // Scroll exit dim & starfield fade (desktop only, reactive via matchMedia)
+    // Scroll exit dim & starfield fade (exact desktop behavior on ALL devices)
     const heroSection = heroWrap.querySelector('.home-hero')
     const starEl = heroWrap.querySelector('.home-hero-bg-star')
     if (heroSection && globeEl) {
-      mm.add('(min-width: 992px)', () => {
-        const tlGlobe = gsap.timeline({
-          scrollTrigger: {
-            trigger: heroSection,
-            start: 'top top-=20%',
-            end: 'center top',
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        })
-        tlGlobe.to(globeEl, { autoAlpha: 0, filter: 'brightness(0.2)', duration: 1, ease: 'none' }, 0)
-        if (starEl) {
-          tlGlobe.fromTo(starEl, { opacity: 0.18, scale: 1 }, { opacity: 0, scale: 1.1, duration: 1, ease: 'none' }, 0)
-        }
-        return () => {
-          tlGlobe.kill()
-        }
+      const tlGlobe = gsap.timeline({
+        scrollTrigger: {
+          trigger: heroSection,
+          start: 'top top-=20%',
+          end: 'center top',
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
       })
+      timelines.push(tlGlobe)
+      tlGlobe.to(globeEl, { autoAlpha: 0, filter: 'brightness(0.2)', duration: 1, ease: 'none' }, 0)
+      if (starEl) {
+        tlGlobe.fromTo(starEl, { opacity: 0.18, scale: 1 }, { opacity: 0, scale: 1.1, duration: 1, ease: 'none' }, 0)
+      }
     }
   }
 
@@ -215,10 +197,6 @@ export function initExactHome(
       factoryResize = () => factoryLine.resize()
       cleanups.push(() => factoryLine.destroy())
 
-      // Master ScrollTrigger driving all 3 acts smoothly across every viewport:
-      //  0.00 -> 0.38: Robotic arm picks circuit board onto conveyor belt
-      //  0.38 -> 0.74: Horizontal conveyor flow above scrolling 6 SKS service cards
-      //  0.74 -> 1.00: Top-down flip rotating belt vertically straight into white ISO container / ship
       const stFactory = ScrollTrigger.create({
         trigger: serviceSection,
         start: 'top top',
@@ -265,7 +243,7 @@ export function initExactHome(
       cleanups.push(() => gsap.ticker.remove(speedTick))
     }
 
-    // Act 2: Horizontal scrolling SKS Wirecraft service cards above bottom edge while conveyor stays visible in upper viewport
+    // Act 2: Horizontal scrolling SKS Wirecraft service cards
     if (secondScreen && serviceMain && mainInner) {
       gsap.set(serviceMain, { autoAlpha: 0, y: 24 })
       gsap.set(mainInner, { autoAlpha: 0, x: 0 })
@@ -274,7 +252,7 @@ export function initExactHome(
       const getMainScrollDist = () => {
         const vw = window.innerWidth
         const bw = mainInner.offsetWidth || Math.round(mainInner.getBoundingClientRect().width)
-        return Math.max(0, bw - vw * (vw <= 767 ? 0.92 : 0.82))
+        return Math.max(0, bw - vw * 0.82)
       }
       const getLabelDist = () => Math.max(600, labelEl?.offsetWidth || labelEl?.scrollWidth || 1500)
 
@@ -296,7 +274,6 @@ export function initExactHome(
         .to(labelEl, { autoAlpha: 1, duration: 0.1, ease: 'none' }, 0.04)
         .to(mainInner, { x: () => -getMainScrollDist(), duration: 0.68, ease: 'none' }, 0.06)
         .to(labelEl, { x: () => -getLabelDist(), duration: 0.68, ease: 'none' }, 0.06)
-        // Fade cards away entering Act 3 so the top-down vertical conveyor belt has a completely unobstructed center lane
         .to([serviceMain, labelEl], { autoAlpha: 0, y: -28, duration: 0.16, ease: 'power2.in' }, 0.8)
     }
 
@@ -314,7 +291,7 @@ export function initExactHome(
   }
 
   // ════════════════════════════════════════════════════════════════
-  // 4. WHY US — 3D GPU OCEAN, BOBBING SHIP & 7 CLOUD LAYERS (Home.Why)
+  // 4. WHY US — 3D GPU OCEAN, BOBBING SHIP & 7 CLOUD LAYERS (DESKTOP)
   // ════════════════════════════════════════════════════════════════
   const whyWrap = q('.home-why-wrap')
   if (whyWrap) {
@@ -322,7 +299,7 @@ export function initExactHome(
     const whySection = whyWrap.querySelector('.home-why')
     const shipInner = whyWrap.querySelectorAll('.home-why-ship-img-inner')
 
-    // Infinite ship bobbing modulating GPU wakeIntensity (works on all screens)
+    // Infinite ship bobbing modulating GPU wakeIntensity
     if (shipInner.length) {
       const first = shipInner[0] as HTMLElement
       const bob = { xPercent: 0, yPercent: 0, wakeForce: 0 }
@@ -347,330 +324,202 @@ export function initExactHome(
       )
     }
 
-    // Desktop & Tablet: GPU 3D ocean, ship aerial zoom-out & 7-layer cloud breakthrough
-    mm.add('(min-width: 768px)', () => {
-      const defaults = getOceanDefaults()
-      let oceanHandle: { destroy: () => void } | null = null
+    const defaults = getOceanDefaults()
+    if (oceanEl) {
+      oceanEl.controls = oceanEl.controls || {}
+      Object.assign(oceanEl.controls, {
+        zoomFactor: defaults.minDistance,
+        fov: 35,
+        wakeCenterY: defaults.wakeStartY,
+        wakeSpeed: 50,
+        wakeIntensity: 0.4,
+        wakeWidth: defaults.wakeWidth,
+        height: 1.7,
+        overlayScale: defaults.overlayScale,
+      })
+      const oceanHandle = mountOceanScene(oceanEl)
+      cleanups.push(() => oceanHandle.destroy())
+    }
 
+    const d = { scale: 1, fov: 35, overlayScale: defaults.overlayScale }
+    const o = { shipScale: 1 }
+    const syncOcean = () => {
+      const s = d.scale * o.shipScale
       if (oceanEl) {
         oceanEl.controls = oceanEl.controls || {}
-        Object.assign(oceanEl.controls, {
-          zoomFactor: defaults.minDistance,
-          fov: 35,
-          wakeCenterY: defaults.wakeStartY,
-          wakeSpeed: 50,
-          wakeIntensity: 0.4,
-          wakeWidth: defaults.wakeWidth,
-          height: 1.7,
-          overlayScale: defaults.overlayScale,
-        })
-        oceanHandle = mountOceanScene(oceanEl)
+        oceanEl.controls.zoomFactor = (defaults.minDistance || 8) / Math.max(0.05, s)
+        oceanEl.controls.fov = d.fov
+        oceanEl.controls.wakeCenterY = defaults.wakeStartY
+        oceanEl.controls.wakeSpeed = 50
+        oceanEl.controls.height = 2.5 - 0.8 * s
+        oceanEl.controls.overlayScale = d.overlayScale
       }
+    }
+    syncOcean()
 
-      const d = { scale: 1, fov: 35, overlayScale: defaults.overlayScale }
-      const o = { shipScale: 1 }
-      const syncOcean = () => {
-        const s = d.scale * o.shipScale
-        if (oceanEl) {
-          oceanEl.controls = oceanEl.controls || {}
-          oceanEl.controls.zoomFactor = (defaults.minDistance || 8) / Math.max(0.05, s)
-          oceanEl.controls.fov = d.fov
-          oceanEl.controls.wakeCenterY = defaults.wakeStartY
-          oceanEl.controls.wakeSpeed = 50
-          oceanEl.controls.height = 2.5 - 0.8 * s
-          oceanEl.controls.overlayScale = d.overlayScale
-        }
-      }
-      syncOcean()
+    if (whySection) {
+      const tlShip = gsap.timeline({
+        scrollTrigger: {
+          trigger: whyWrap,
+          start: 'top+=100vh top',
+          end: 'bottom bottom',
+          endTrigger: whySection,
+          scrub: 1,
+          invalidateOnRefresh: true,
+        },
+      })
+      timelines.push(tlShip)
+      tlShip
+        .fromTo(whyWrap.querySelector('.home-why-ship-img'), { scale: 1 }, { scale: 0.082, ease: cinematicSilk, duration: 1.05 }, 'shipScale')
+        .fromTo(
+          d,
+          { scale: 1, fov: 35, overlayScale: defaults.overlayScale },
+          { scale: 0.082, fov: 50, overlayScale: 1, ease: cinematicSilk, duration: 1.05, onUpdate: syncOcean },
+          'shipScale',
+        )
 
-      if (whySection) {
-        const scrubVal = window.innerWidth > 991 ? 1 : true
-        const tlShip = gsap.timeline({
-          scrollTrigger: {
-            trigger: whyWrap,
-            start: 'top+=100vh top',
-            end: 'bottom bottom',
-            endTrigger: whySection,
-            scrub: scrubVal,
-            invalidateOnRefresh: true,
-          },
-        })
-        tlShip
-          .fromTo(whyWrap.querySelector('.home-why-ship-img'), { scale: 1 }, { scale: 0.082, ease: cinematicSilk, duration: 1.05 }, 'shipScale')
-          .fromTo(
-            d,
-            { scale: 1, fov: 35, overlayScale: defaults.overlayScale },
-            { scale: 0.082, fov: 50, overlayScale: 1, ease: cinematicSilk, duration: 1.05, onUpdate: syncOcean },
-            'shipScale',
-          )
+      const cloudOverlap = whyWrap.querySelector('.home-why-cloud-overlap')
+      const cloudBg = whyWrap.querySelector('.home-why-cloud-overlap-bg')
+      const cloudItems = whyWrap.querySelectorAll('.home-why-cloud-overlap-item')
+      gsap.set([cloudOverlap, cloudBg, cloudItems], { opacity: 0, visibility: 'visible', force3D: true })
+      gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-1'), { scale: 8 })
+      gsap.set(whyWrap.querySelectorAll('.home-why-cloud-overlap-item.cloud-2, .home-why-cloud-overlap-item.cloud-3, .home-why-cloud-overlap-item.cloud-5, .home-why-cloud-overlap-item.cloud-7'), { scale: 5 })
+      gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-4'), { scale: 2 })
+      gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-6'), { scale: 4 })
 
-        const cloudOverlap = whyWrap.querySelector('.home-why-cloud-overlap')
-        const cloudBg = whyWrap.querySelector('.home-why-cloud-overlap-bg')
-        const cloudItems = whyWrap.querySelectorAll('.home-why-cloud-overlap-item')
-        gsap.set([cloudOverlap, cloudBg, cloudItems], { opacity: 0, visibility: 'visible', force3D: true })
-        gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-1'), { scale: 8 })
-        gsap.set(whyWrap.querySelectorAll('.home-why-cloud-overlap-item.cloud-2, .home-why-cloud-overlap-item.cloud-3, .home-why-cloud-overlap-item.cloud-5, .home-why-cloud-overlap-item.cloud-7'), { scale: 5 })
-        gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-4'), { scale: 2 })
-        gsap.set(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-6'), { scale: 4 })
+      const tlCloud = gsap.timeline({
+        scrollTrigger: {
+          trigger: whyWrap,
+          start: () => `top+=${f(300, 'vh')} top`,
+          end: 'bottom top',
+          endTrigger: whySection,
+          scrub: 1,
+          invalidateOnRefresh: true,
+        },
+      })
+      timelines.push(tlCloud)
 
-        const tlCloud = gsap.timeline({
-          scrollTrigger: {
-            trigger: whyWrap,
-            start: () => `top+=${f(window.innerWidth > 991 ? 300 : 350, 'vh')} top`,
-            end: 'bottom top',
-            endTrigger: whySection,
-            scrub: scrubVal,
-            invalidateOnRefresh: true,
-          },
-        })
+      tlCloud
+        .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-1'), { x: -f(50, 'vw'), opacity: 0.3, scale: 0.8 }, { x: f(20, 'vw'), y: 30, scale: 0.6, opacity: 0, ease: cinematicSilk, duration: 1 }, 0)
+        .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-2'), { x: f(100, 'vw'), y: 150, opacity: 1, scale: 0.8 }, { x: f(50, 'vw'), y: 120, scale: 0.6, opacity: 0, ease: cinematicSilk, duration: 1 }, 0)
+        .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-3'), { opacity: 0, x: -f(5, 'vw'), scale: 0.7 }, { x: 0, scale: 1, opacity: 0.3, ease: cinematicSilk, duration: 1 }, 0)
+        .to(whyWrap.querySelector('.home-why-main'), { autoAlpha: 0.9, ease: cinematicSilk, duration: 1 }, '<=0.6')
+        .to(whyWrap.querySelector('.home-why-ship'), { scale: 0.9, duration: 1.2, ease: cinematicSilk }, '<=0')
+        .to(o, { shipScale: 0.9, duration: 1.2, ease: cinematicSilk, onUpdate: syncOcean }, '<=0')
+        .to([cloudOverlap, cloudBg], { opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-2'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.3 }, '<=0')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-7'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.2')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-1'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.5 }, '<=0.1')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-3'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.2')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-5'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-4'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
+        .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-6'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
 
-        tlCloud
-          .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-1'), { x: -f(50, 'vw'), opacity: 0.3, scale: 0.8 }, { x: f(20, 'vw'), y: 30, scale: 0.6, opacity: 0, ease: cinematicSilk, duration: 1 }, 0)
-          .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-2'), { x: f(100, 'vw'), y: 150, opacity: 1, scale: 0.8 }, { x: f(50, 'vw'), y: 120, scale: 0.6, opacity: 0, ease: cinematicSilk, duration: 1 }, 0)
-          .fromTo(whyWrap.querySelector('.home-why-cloud-decor-item.cloud-3'), { opacity: 0, x: -f(5, 'vw'), scale: 0.7 }, { x: 0, scale: 1, opacity: 0.3, ease: cinematicSilk, duration: 1 }, 0)
-          .to(whyWrap.querySelector('.home-why-main'), { autoAlpha: 0.9, ease: cinematicSilk, duration: 1 }, '<=0.6')
-          .to(whyWrap.querySelector('.home-why-ship'), { scale: 0.9, duration: 1.2, ease: cinematicSilk }, '<=0')
-          .to(o, { shipScale: 0.9, duration: 1.2, ease: cinematicSilk, onUpdate: syncOcean }, '<=0')
-          .to([cloudOverlap, cloudBg], { opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-2'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.3 }, '<=0')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-7'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.2')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-1'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.5 }, '<=0.1')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-3'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.2')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-5'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-4'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
-          .to(whyWrap.querySelector('.home-why-cloud-overlap-item.cloud-6'), { scale: 1, opacity: 1, ease: cinematicSmooth, duration: 1.2 }, '<=0.15')
-
-        const textWrap = whyWrap.querySelector('.home-why-text-wrap')
-        if (textWrap) {
-          gsap.set(textWrap, { scale: 0.9, filter: 'blur(2px)', autoAlpha: 0.7 })
+      const textWrap = whyWrap.querySelector('.home-why-text-wrap')
+      if (textWrap) {
+        gsap.set(textWrap, { scale: 0.9, filter: 'blur(2px)', autoAlpha: 0.7 })
+        timelines.push(
           gsap.to(textWrap, {
             scale: 1,
             filter: 'blur(0px)',
             autoAlpha: 1,
             duration: 1,
             ease: 'none',
-            scrollTrigger: { trigger: textWrap, start: 'top bottom', end: 'top center', scrub: scrubVal },
-          })
-        }
-
-        const items = whyWrap.querySelectorAll('.home-why-main-item')
-        items.forEach((item, r) => {
-          const isEven = r % 2 === 0
-          const isLast = r === items.length - 1
-          const xBase = isLast ? 0 : isEven ? -100 : 100
-          const yBase = 100
-          const tlItem = gsap.timeline({
-            scrollTrigger: { trigger: item, start: 'top bottom', end: 'top center-=20%', scrub: scrubVal },
-          })
-          tlItem
-            .fromTo(item.querySelector('.home-why-main-item-ic'), { x: xBase, y: yBase }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-            .fromTo(item.querySelector('.home-why-main-item-title'), { x: xBase * 1.5, y: yBase * 1.5 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-            .fromTo(item.querySelector('.home-why-main-item-desc'), { x: xBase * 2, y: yBase * 2 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-        })
-      }
-
-      return () => {
-        oceanHandle?.destroy()
-      }
-    })
-
-    // Mobile Why Us scroll animation (ocean zoom-out + wave + cloud backdrop + title reveal + compact pillars)
-    mm.add('(max-width: 767px)', () => {
-      if (!whySection) return
-      whyWrap
-        .querySelectorAll('.home-why-ship-img-inner img, .home-why-ocean-img.mobile img')
-        .forEach((img) => img.removeAttribute('loading'))
-
-      const tlShipMb = gsap.timeline({
-        scrollTrigger: {
-          trigger: whyWrap,
-          start: 'top+=100vh top',
-          end: 'bottom bottom',
-          endTrigger: whySection,
-          scrub: true,
-          invalidateOnRefresh: true,
-        },
-      })
-
-      const overlayMb = whyWrap.querySelector('.home-why-overlay-mb')
-      const shipImg = whyWrap.querySelector('.home-why-ship-img')
-      const oceanMb = whyWrap.querySelector('.home-why-ocean-img.mobile img')
-      const shipWave = whyWrap.querySelector('.home-why-ship-wave')
-      const cloudOverlap = whyWrap.querySelector('.home-why-cloud-overlap')
-      const cloudBg = whyWrap.querySelector('.home-why-cloud-overlap-bg')
-      const cloudItemsMb = whyWrap.querySelectorAll(
-        '.home-why-cloud-overlap-item.cloud-1, .home-why-cloud-overlap-item.cloud-2, .home-why-cloud-overlap-item.cloud-7',
-      )
-
-      if (overlayMb) tlShipMb.to(overlayMb, { autoAlpha: 1, ease: 'linear', duration: 0.3 }, 0)
-      if (shipImg) tlShipMb.fromTo(shipImg, { scale: 1 }, { scale: 0.22, ease: 'power1.inOut', duration: 1.0 }, 0)
-      if (oceanMb) tlShipMb.fromTo(oceanMb, { scale: 1.45 }, { scale: 1, ease: 'power1.inOut', duration: 1.0 }, 0)
-      if (shipWave) tlShipMb.fromTo(shipWave, { scale: 1.25 }, { scale: 0.35, ease: 'power1.inOut', duration: 1.0 }, 0)
-      if (cloudOverlap) {
-        tlShipMb.fromTo(
-          cloudOverlap,
-          { opacity: 0 },
-          { opacity: 1, ease: cinematicSmooth, duration: 0.32 },
-          0.68,
+            scrollTrigger: { trigger: textWrap, start: 'top bottom', end: 'top center', scrub: 1 },
+          }),
         )
-      }
-      if (cloudBg) {
-        tlShipMb.fromTo(
-          cloudBg,
-          { opacity: 0 },
-          { opacity: 1, ease: cinematicSmooth, duration: 0.32 },
-          0.68,
-        )
-      }
-      if (cloudItemsMb.length) {
-        tlShipMb.fromTo(
-          cloudItemsMb,
-          { opacity: 0, scale: 1.6 },
-          { opacity: 1, scale: 1, ease: cinematicSmooth, duration: 0.32 },
-          0.68,
-        )
-      }
-
-      const textWrap = whyWrap.querySelector('.home-why-text-wrap')
-      if (textWrap) {
-        gsap.set(textWrap, { scale: 0.92, autoAlpha: 0.7 })
-        gsap.to(textWrap, {
-          scale: 1,
-          autoAlpha: 1,
-          duration: 0.9,
-          ease: 'none',
-          scrollTrigger: { trigger: textWrap, start: 'top bottom', end: 'top center', scrub: true },
-        })
       }
 
       const items = whyWrap.querySelectorAll('.home-why-main-item')
       items.forEach((item, r) => {
         const isEven = r % 2 === 0
-        const xBase = isEven ? -24 : 24
-        const yBase = 36
+        const isLast = r === items.length - 1
+        const xBase = isLast ? 0 : isEven ? -100 : 100
+        const yBase = 100
         const tlItem = gsap.timeline({
-          scrollTrigger: { trigger: item, start: 'top bottom', end: 'top center-=20%', scrub: true },
+          scrollTrigger: { trigger: item, start: 'top bottom', end: 'top center-=20%', scrub: 1 },
         })
+        timelines.push(tlItem)
         tlItem
           .fromTo(item.querySelector('.home-why-main-item-ic'), { x: xBase, y: yBase }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-          .fromTo(item.querySelector('.home-why-main-item-title'), { x: xBase, y: yBase * 1.15 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-          .fromTo(item.querySelector('.home-why-main-item-desc'), { x: xBase, y: yBase * 1.3 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
-      })
-    })
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // 5. TESTIMONIALS — PLANE FLYBY & CHEVRON CLIP-PATH (ALL VIEWPORTS)
-  // ════════════════════════════════════════════════════════════════
-  const testiWrap = q('.home-testi-wrap')
-  if (testiWrap) {
-    const testiEl = testiWrap.querySelector('.home-testi')
-    if (testiEl) {
-      // Desktop: Horizontal left-to-right aeroplane flyby with chevron reveal
-      mm.add('(min-width: 992px)', () => {
-        const tlOverlapIn = gsap.timeline({
-          scrollTrigger: {
-            trigger: testiEl,
-            start: 'top top',
-            end: () => `top+=${f(170, 'vh')} top`,
-            scrub: 0.35,
-            invalidateOnRefresh: true,
-            fastScrollEnd: true,
-          },
-        })
-        tlOverlapIn
-          .fromTo(testiEl, { '--overlap-clip': -35 } as gsap.TweenVars, { '--overlap-clip': 135, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
-          .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1 }, { yPercent: 0, scale: 1.25, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
-          .fromTo(
-            testiWrap.querySelector('.home-testi-plane-img-shadow'),
-            { '--pos-x': -5, '--pos-y': 0, '--scale': 0.9 } as gsap.TweenVars,
-            { '--pos-x': 3, '--pos-y': 2, '--scale': 0.5, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars,
-            '<=0',
-          )
-        const cloudOverlap = whyWrap?.querySelector('.home-why-cloud-overlap')
-        if (cloudOverlap) {
-          tlOverlapIn.fromTo(cloudOverlap, { scale: 1, yPercent: 0 }, { scale: 0.8, yPercent: -55, ease: cinematicSmooth, duration: 0.5 }, '<=0')
-        }
-      })
-
-      // Tablet: Vertical bottom-to-top aeroplane flyby with chevron reveal
-      mm.add('(min-width: 768px) and (max-width: 991px)', () => {
-        const tlTab = gsap.timeline({
-          scrollTrigger: {
-            trigger: testiEl,
-            start: 'top top',
-            end: () => `top+=${f(155, 'vh')} top`,
-            scrub: 0.35,
-            invalidateOnRefresh: true,
-          },
-        })
-        tlTab.fromTo(testiEl, { '--overlap-clip': 118 } as gsap.TweenVars, { '--overlap-clip': -22, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
-      })
-
-      // Phone: Smooth vertical aeroplane flyby + chevron clip-path reveal
-      mm.add('(max-width: 767px)', () => {
-        const tlMob = gsap.timeline({
-          scrollTrigger: {
-            trigger: testiEl,
-            start: 'top top',
-            end: () => `top+=${f(145, 'vh')} top`,
-            scrub: 0.3,
-            invalidateOnRefresh: true,
-          },
-        })
-        tlMob.fromTo(testiEl, { '--overlap-clip': 118 } as gsap.TweenVars, { '--overlap-clip': -22, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
+          .fromTo(item.querySelector('.home-why-main-item-title'), { x: xBase * 1.5, y: yBase * 1.5 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
+          .fromTo(item.querySelector('.home-why-main-item-desc'), { x: xBase * 2, y: yBase * 2 }, { x: 0, y: 0, ease: cinematicSmooth, duration: 1 }, '<=0')
       })
     }
   }
 
   // ════════════════════════════════════════════════════════════════
-  // 6. PARTNERS GRID — ROW PADDING & BATCH REVEAL (Home.Partners)
+  // 5. TESTIMONIALS — HORIZONTAL PLANE FLYBY & CHEVRON (DESKTOP)
+  // ════════════════════════════════════════════════════════════════
+  const testiWrap = q('.home-testi-wrap')
+  if (testiWrap) {
+    const testiEl = testiWrap.querySelector('.home-testi')
+    const planeEl = testiWrap.querySelector('.home-testi-plane')
+    if (testiEl) {
+      const tlOverlapIn = gsap.timeline({
+        scrollTrigger: {
+          trigger: testiEl,
+          start: 'top top',
+          end: () => `top+=${f(165, 'vh')} top`,
+          scrub: 0.35,
+          invalidateOnRefresh: true,
+          fastScrollEnd: true,
+        },
+      })
+      timelines.push(tlOverlapIn)
+      tlOverlapIn
+        .fromTo(testiEl, { '--overlap-clip': -60 } as gsap.TweenVars, { '--overlap-clip': 210, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
+        .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1 }, { yPercent: 0, scale: 1.25, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
+        .fromTo(
+          testiWrap.querySelector('.home-testi-plane-img-shadow'),
+          { '--pos-x': -5, '--pos-y': 0, '--scale': 0.9 } as gsap.TweenVars,
+          { '--pos-x': 3, '--pos-y': 2, '--scale': 0.5, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars,
+          '<=0',
+        )
+      if (planeEl) {
+        tlOverlapIn.fromTo(planeEl, { autoAlpha: 1 }, { autoAlpha: 0, ease: 'power1.in', duration: 0.14 }, 0.86)
+      }
+      const cloudOverlap = whyWrap?.querySelector('.home-why-cloud-overlap')
+      if (cloudOverlap) {
+        tlOverlapIn.fromTo(cloudOverlap, { scale: 1, yPercent: 0 }, { scale: 0.8, yPercent: -55, ease: cinematicSmooth, duration: 0.5 }, '<=0')
+      }
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 6. PARTNERS GRID — 5-COLUMN DESKTOP GRID & BATCH REVEAL
   // ════════════════════════════════════════════════════════════════
   const partnersWrap = q('.home-partners-wrap')
   if (partnersWrap) {
-    mm.add(
-      {
-        isDesktop: '(min-width: 992px)',
-        isTablet: '(min-width: 768px) and (max-width: 991px)',
-        isMobile: '(max-width: 767px)',
-      },
-      (context) => {
-        const { isDesktop, isMobile } = context.conditions as {
-          isDesktop: boolean
-          isTablet: boolean
-          isMobile: boolean
+    partnersWrap.querySelectorAll('[data-partners-placeholder]').forEach((el) => el.remove())
+    const cols = 5
+    const emptyProto = partnersWrap.querySelector('.home-partners-item.is-empty')
+    if (emptyProto) {
+      partnersWrap.querySelectorAll('.home-partners-list').forEach((list) => {
+        const count = list.querySelectorAll('.home-partners-item:not(.is-empty)').length
+        const rem = count % cols
+        if (rem !== 0) {
+          for (let i = 0; i < cols - rem; i++) {
+            const clone = emptyProto.cloneNode(true) as HTMLElement
+            clone.setAttribute('data-partners-placeholder', '')
+            list.appendChild(clone)
+          }
         }
-        partnersWrap.querySelectorAll('[data-partners-placeholder]').forEach((el) => el.remove())
-        const cols = isMobile ? 2 : isDesktop ? 5 : 4
-        const emptyProto = partnersWrap.querySelector('.home-partners-item.is-empty')
-        if (emptyProto) {
-          partnersWrap.querySelectorAll('.home-partners-list').forEach((list) => {
-            const count = list.querySelectorAll('.home-partners-item:not(.is-empty)').length
-            const rem = count % cols
-            if (rem !== 0) {
-              for (let i = 0; i < cols - rem; i++) {
-                const clone = emptyProto.cloneNode(true) as HTMLElement
-                clone.setAttribute('data-partners-placeholder', '')
-                list.appendChild(clone)
-              }
-            }
-          })
-        }
+      })
+    }
 
-        const tiles = partnersWrap.querySelectorAll('.home-partners-item')
-        if (tiles.length) {
-          gsap.set(tiles, { autoAlpha: 0, y: f(45, 'rem') })
-          ScrollTrigger.batch(tiles, {
-            start: 'top 88%',
-            batchMax: isDesktop ? 5 : 4,
-            once: true,
-            onEnter: (batch) => {
-              gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.1, ease: 'power3.out' })
-            },
-          })
-        }
-      },
-    )
+    const tiles = partnersWrap.querySelectorAll('.home-partners-item')
+    if (tiles.length) {
+      gsap.set(tiles, { autoAlpha: 0, y: f(45, 'rem') })
+      ScrollTrigger.batch(tiles, {
+        start: 'top 88%',
+        batchMax: 5,
+        once: true,
+        onEnter: (batch) => {
+          gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.1, ease: 'power3.out' })
+        },
+      })
+    }
   }
 
   // ════════════════════════════════════════════════════════════════
@@ -696,23 +545,21 @@ export function initExactHome(
     const followEl = insWrap.querySelector('[data-follow-cursor-el]') as HTMLElement | null
     const followWrap = insWrap.querySelector('[data-follow-cursor-wrap]') as HTMLElement | null
     if (followEl && followWrap) {
-      mm.add('(min-width: 992px)', () => {
-        let targetY = 0
-        let curY = 0
-        const onMove = (e: MouseEvent) => {
-          const r = followWrap.getBoundingClientRect()
-          targetY = Math.max(0, Math.min(r.height - followEl.offsetHeight, e.clientY - r.top - followEl.offsetHeight / 2))
-        }
-        const tick = () => {
-          curY += (targetY - curY) * 0.25
-          gsap.set(followEl, { y: curY })
-        }
-        followWrap.addEventListener('mousemove', onMove)
-        gsap.ticker.add(tick)
-        return () => {
-          followWrap.removeEventListener('mousemove', onMove)
-          gsap.ticker.remove(tick)
-        }
+      let targetY = 0
+      let curY = 0
+      const onMove = (e: MouseEvent) => {
+        const r = followWrap.getBoundingClientRect()
+        targetY = Math.max(0, Math.min(r.height - followEl.offsetHeight, e.clientY - r.top - followEl.offsetHeight / 2))
+      }
+      const tick = () => {
+        curY += (targetY - curY) * 0.25
+        gsap.set(followEl, { y: curY })
+      }
+      followWrap.addEventListener('mousemove', onMove)
+      gsap.ticker.add(tick)
+      cleanups.push(() => {
+        followWrap.removeEventListener('mousemove', onMove)
+        gsap.ticker.remove(tick)
       })
     }
   }

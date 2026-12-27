@@ -173,11 +173,6 @@ export const ExactFooter: React.FC = () => {
 
       const resize = () => {
         if (!canvas || !ctx || destroyed) return
-        if (window.innerWidth <= 991) {
-          canvas.style.display = 'none'
-          particles = []
-          return
-        }
         canvas.style.display = 'block'
         dpr = Math.min(window.devicePixelRatio || 1, 2)
         const w = Math.max(300, parent.clientWidth || window.innerWidth)
@@ -246,7 +241,7 @@ export const ExactFooter: React.FC = () => {
       }
 
       // Listen on window because Webflow .footer-logo-canvas-inner has pointer-events: none
-      const onMove = (e: MouseEvent) => {
+      const onMove = (e: MouseEvent | PointerEvent) => {
         if (!canvas || !visible) return
         const rect = canvas.getBoundingClientRect()
         mouse.x = (e.clientX - rect.left) * dpr
@@ -277,14 +272,13 @@ export const ExactFooter: React.FC = () => {
       fontsReady.then(() => {
         if (destroyed) return
         hasMounted = true
-        if (window.innerWidth > 991) {
-          sampleParticles()
-          startLoop()
-        }
+        sampleParticles()
+        startLoop()
       })
 
       window.addEventListener('resize', onResize)
       window.addEventListener('mousemove', onMove, { passive: true })
+      window.addEventListener('pointermove', onMove, { passive: true })
 
       cleanupParticles = () => {
         destroyed = true
@@ -293,6 +287,7 @@ export const ExactFooter: React.FC = () => {
         if (mouse.timeout) window.clearTimeout(mouse.timeout)
         window.removeEventListener('resize', onResize)
         window.removeEventListener('mousemove', onMove)
+        window.removeEventListener('pointermove', onMove)
         io.disconnect()
       }
     }

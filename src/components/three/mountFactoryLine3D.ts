@@ -432,9 +432,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const colStudio = new THREE.Color('#f4f5f7')
   const colMid = new THREE.Color('#111318')
   const colDock = new THREE.Color('#0c0c0c')
-  const colOcean = new THREE.Color('#071d35')
   const activeBg = new THREE.Color('#f4f5f7')
-  scene.background = activeBg
+  scene.background = null
 
   const worldGroup = new THREE.Group()
   scene.add(worldGroup)
@@ -444,6 +443,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     color: '#e5e7eb',
     roughness: 0.88,
     metalness: 0.08,
+    transparent: true,
+    opacity: 1,
   })
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 44), floorMat)
   floor.rotation.x = -Math.PI / 2
@@ -821,22 +822,23 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const liveTipW = new THREE.Vector3()
 
   const applyFrame = (p: number, timeSec: number) => {
-    // Smooth studio -> dark industrial dock -> deep ocean ship handoff
+    // Smooth studio -> dark industrial dock -> transparent dissolve over the real 3D ocean ship
     const darkMix = smoothstep(0.32, 0.48, p)
     const dockMix = smoothstep(0.74, 0.88, p)
-    const oceanMix = smoothstep(0.86, 1.0, p)
-    activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix).lerp(colOcean, oceanMix)
-    floorMat.color
-      .set('#e5e7eb')
-      .lerp(new THREE.Color('#0b0d11'), darkMix)
-      .lerp(colOcean, oceanMix)
+    const dissolve = smoothstep(0.85, 0.95, p)
+    const bgAlpha = 1 - dissolve
+    activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix)
+    renderer.setClearColor(activeBg, bgAlpha)
+    floorMat.color.set('#e5e7eb').lerp(new THREE.Color('#0b0d11'), darkMix)
     floorMat.roughness = lerp(0.88, 0.96, darkMix)
     floorMat.metalness = lerp(0.08, 0.02, darkMix)
-    ;(grid.material as THREE.Material).opacity = lerp(
-      lerp(0.42, 0.16, darkMix),
-      0.0,
-      oceanMix,
-    )
+    floorMat.opacity = 1 - dissolve
+    floor.visible = floorMat.opacity > 0.01
+    ;(grid.material as THREE.Material).opacity = lerp(0.42, 0.16, darkMix) * (1 - dissolve)
+
+    // Smooth cross-fade of the 3D white container directly into the ship's center container bay
+    const stageFade = 1 - smoothstep(0.93, 1.0, p)
+    canvas.style.opacity = String(stageFade)
 
     // ── 6-Stage Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.38) ──
     let tz = 0
@@ -964,9 +966,10 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       // Act 3: Smooth bird's-eye top-down flip aiming the belt straight down into the ocean ship!
       const flip = smoothstep(0.74, 0.89, p)
       const track = smoothstep(0.78, 1.0, p)
+      const pullOut = smoothstep(0.88, 1.0, p)
       worldGroup.rotation.y = lerp(0, -Math.PI / 2, flip)
-      const followX = lerp(14.2, 22.6, track)
-      const topHeight = 11.4 * Math.min(1.45, pullback)
+      const followX = lerp(14.2, 22.8, track)
+      const topHeight = lerp(11.4, 17.5, pullOut) * Math.min(1.45, pullback)
       camPos.set(
         lerp(followX, beltZ, flip),
         lerp(2.55 * yLift, topHeight, flip),
@@ -992,7 +995,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     const w = Math.max(1, parent.clientWidth || window.innerWidth)
     const h = Math.max(1, parent.clientHeight || window.innerHeight)
     const aspect = w / h
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 767 ? 1.5 : 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h, false)
     camera.aspect = aspect
     camera.fov =
@@ -1061,6 +1064,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     })
     pmrem.dispose()
     renderer.dispose()
+    canvas.style.opacity = ''
   }
 
   return {

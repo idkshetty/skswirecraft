@@ -178,7 +178,7 @@ export const ExactHeader: React.FC = () => {
       const y = lenis?.scroll ?? window.scrollY
       header.classList.toggle('on-scroll', y > 45)
 
-      if (menuOpenRef.current && window.innerWidth > 991 && Math.abs(y - openScrollYRef.current) > 50) {
+      if (menuOpenRef.current && Math.abs(y - openScrollYRef.current) > 50) {
         setMenuOpen(false)
       }
 
