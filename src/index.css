@@ -1,0 +1,198 @@
+@import "tailwindcss";
+@import "./styles/uc-inline.css";
+
+@theme {
+  --font-heading: "BT Steinhart", "Arial Narrow", Arial, sans-serif;
+  --font-mono: "BT Steinhart Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --color-uc-primary: #0016cb;
+  --color-uc-orange: #ff5500;
+  --color-uc-white: #ffffff;
+  --color-uc-black: #111111;
+  --color-uc-surface: #f4f4f4;
+  --color-uc-asphalt: #0c0c0c;
+}
+
+/* Keep CartDrawer & inner pages clean without overriding Webflow unlayered rules */
+.uc-inner-page h1,
+.uc-inner-page h2,
+.uc-inner-page h3,
+.uc-inner-page h4,
+.uc-inner-page h5,
+.uc-inner-page h6 {
+  font-family: "BT Steinhart", Arial, sans-serif;
+}
+
+.uc-inner-page {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Inner-page shared utilities (CtaBanner, labels, rolling button text) */
+.uc-mono-label {
+  font-family: "BT Steinhart Mono", ui-monospace, SFMono-Regular, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.uc-roll-text {
+  display: inline-grid;
+  overflow: hidden;
+  line-height: 1.2;
+  height: 1.2em;
+}
+
+.uc-roll-text > span {
+  grid-area: 1 / 1;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uc-roll-text > span:last-child {
+  transform: translateY(100%);
+}
+
+.uc-btn:hover .uc-roll-text > span:first-child {
+  transform: translateY(-100%);
+}
+
+.uc-btn:hover .uc-roll-text > span:last-child {
+  transform: translateY(0%);
+}
+
+.uc-cta-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 360px;
+  height: 360px;
+  margin-left: -180px;
+  margin-top: -180px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  animation: 15s linear infinite wave;
+}
+
+/* Unlayered pill chips so Webflow CDN button resets never strip border/color/padding */
+.uc-inner-page .uc-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(17, 17, 17, 0.22);
+  background-color: transparent;
+  color: #111111;
+  padding: 8px 16px;
+  font-family: "BT Steinhart Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.uc-inner-page .uc-chip:hover {
+  border-color: #ff5500;
+}
+
+.uc-inner-page .uc-chip.uc-chip-sm {
+  padding: 5px 12px;
+  font-size: 10px;
+}
+
+.uc-inner-page .uc-chip.uc-chip-active {
+  border-color: #111111;
+  background-color: #111111;
+  color: #ffffff;
+}
+
+.uc-inner-page .uc-chip.uc-chip-active:hover {
+  border-color: #ff5500;
+  background-color: #ff5500;
+  color: #ffffff;
+}
+
+/* Ensure Lenis smooth scroll works properly */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Exact Cart drawer transition helpers */
+.uc-cart-drawer {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+}
+
+.uc-cart-drawer h2 {
+  font-family: "BT Steinhart", Arial, sans-serif;
+}
+
+/* Make exact homepage hero, intro, service, why, testi, partners, ins, faq, cta, footer fit seamlessly */
+.home-exact-root .home-hero-stick {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.home-exact-root .home-why-ocean {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+
+.home-exact-root .home-service-label svg {
+  height: 100%;
+  width: auto;
+  display: block;
+}
+
+.home-exact-root .home-service-road-center svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Marquee inside Footer */
+@keyframes uc-marquee-exact {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.footer-info-text-track-active {
+  display: flex;
+  width: max-content;
+  animation: uc-marquee-exact 40s linear infinite;
+}
+
+.footer-info-text:hover .footer-info-text-track-active {
+  animation-play-state: paused;
+}
+
+.header-linkedin-track {
+  display: flex;
+  width: max-content;
+  animation: uc-marquee-exact 10s linear infinite;
+}
+
+.header-linkedin:hover .header-linkedin-track {
+  animation-play-state: paused;
+}
