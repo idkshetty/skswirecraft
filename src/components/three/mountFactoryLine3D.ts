@@ -432,6 +432,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const colStudio = new THREE.Color('#f4f5f7')
   const colMid = new THREE.Color('#111318')
   const colDock = new THREE.Color('#0c0c0c')
+  const colOcean = new THREE.Color('#071d35')
   const activeBg = new THREE.Color('#f4f5f7')
   scene.background = activeBg
 
@@ -820,14 +821,22 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const liveTipW = new THREE.Vector3()
 
   const applyFrame = (p: number, timeSec: number) => {
-    // Smooth studio -> dark industrial dock transition (high contrast for white container + orange chevron belt)
+    // Smooth studio -> dark industrial dock -> deep ocean ship handoff
     const darkMix = smoothstep(0.32, 0.48, p)
-    const dockMix = smoothstep(0.74, 0.92, p)
-    activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix)
-    floorMat.color.set('#e5e7eb').lerp(new THREE.Color('#0b0d11'), darkMix)
+    const dockMix = smoothstep(0.74, 0.88, p)
+    const oceanMix = smoothstep(0.86, 1.0, p)
+    activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix).lerp(colOcean, oceanMix)
+    floorMat.color
+      .set('#e5e7eb')
+      .lerp(new THREE.Color('#0b0d11'), darkMix)
+      .lerp(colOcean, oceanMix)
     floorMat.roughness = lerp(0.88, 0.96, darkMix)
     floorMat.metalness = lerp(0.08, 0.02, darkMix)
-    ;(grid.material as THREE.Material).opacity = lerp(0.42, 0.16, darkMix)
+    ;(grid.material as THREE.Material).opacity = lerp(
+      lerp(0.42, 0.16, darkMix),
+      0.0,
+      oceanMix,
+    )
 
     // ── 6-Stage Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.38) ──
     let tz = 0
@@ -956,17 +965,17 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       const flip = smoothstep(0.74, 0.89, p)
       const track = smoothstep(0.78, 1.0, p)
       worldGroup.rotation.y = lerp(0, -Math.PI / 2, flip)
-      const followX = lerp(14.2, 20.6, track)
+      const followX = lerp(14.2, 22.6, track)
       const topHeight = 11.4 * Math.min(1.45, pullback)
       camPos.set(
         lerp(followX, beltZ, flip),
         lerp(2.55 * yLift, topHeight, flip),
-        lerp(5.2 * pullback, followX + 0.2, flip),
+        lerp(5.2 * pullback, followX + 0.65, flip),
       )
       lookTarget.set(
         lerp(followX + 0.8, beltZ, flip),
         lerp(0.55 + portraitBiasY, beltTopY, flip),
-        lerp(beltZ, followX + 0.8, flip),
+        lerp(beltZ, followX + 1.35, flip),
       )
     }
 

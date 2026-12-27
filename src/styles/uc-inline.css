@@ -2306,24 +2306,108 @@ html::-webkit-scrollbar {
   z-index: 6 !important;
 }
 
+.home-exact-root .home-service::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26vh;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(7, 29, 53, 0) 0%,
+    rgba(7, 29, 53, 0.82) 70%,
+    #071d35 100%
+  );
+}
+
+.home-exact-root .home-why::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16vh;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #071d35 0%,
+    rgba(7, 29, 53, 0) 100%
+  );
+}
+
+.home-exact-root .home-service-third-screen {
+  padding-bottom: 10vh !important;
+}
+
+@media only screen and (min-width: 768px) {
+  .home-exact-root .home-why-main-content {
+    padding-bottom: 195vh !important;
+  }
+}
+
+@media only screen and (max-width: 767px) {
+  .home-exact-root .home-service-third-screen {
+    padding-bottom: 6vh !important;
+  }
+  .home-exact-root .home-why-empty-block.bottom {
+    height: 170svh !important;
+  }
+  .home-exact-root .home-why-text-wrap,
+  .home-exact-root .home-why-main-item-title,
+  .home-exact-root .home-why-main-item-desc {
+    text-shadow: 0 2px 18px rgba(4, 16, 32, 0.85);
+  }
+  .home-exact-root .home-why-cloud-overlap {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 4 !important;
+    pointer-events: none !important;
+    opacity: 0;
+  }
+  .home-exact-root .home-why-cloud-overlap-bg {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 3 !important;
+    background: linear-gradient(
+      180deg,
+      rgba(226, 236, 248, 0.25) 0%,
+      rgba(255, 255, 255, 0.92) 100%
+    ) !important;
+    opacity: 0;
+    pointer-events: none !important;
+  }
+  .home-exact-root .home-why-cloud-overlap-item.cloud-1,
+  .home-exact-root .home-why-cloud-overlap-item.cloud-2,
+  .home-exact-root .home-why-cloud-overlap-item.cloud-7 {
+    display: block !important;
+  }
+}
+
 /* ═══ FIX AEROPLANE FLYBY & CHEVRON REVEAL (DESKTOP, TABLET, PHONE) ═══ */
 .home-exact-root .home-testi {
+  display: block !important;
   contain: none !important;
   overflow-x: clip !important;
   overflow-y: visible !important;
-  display: grid !important;
-  grid-template-columns: 1fr !important;
   position: relative !important;
-  --overlap-clip: -60;
+  z-index: 4 !important;
+  --overlap-clip: -35;
 }
 
 .home-exact-root .home-testi-plane {
-  grid-area: 1 / 1 / -1 / 2 !important;
   position: sticky !important;
   top: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
   height: 100dvh !important;
+  margin-bottom: -100vh !important;
+  margin-bottom: -100dvh !important;
   z-index: 3 !important;
   opacity: 1 !important;
   pointer-events: none !important;
@@ -2331,33 +2415,43 @@ html::-webkit-scrollbar {
 }
 
 .home-exact-root .home-testi-content {
-  grid-area: 1 / 1 / 2 / 2 !important;
+  position: sticky !important;
+  top: 0 !important;
   contain: none !important;
-  position: relative !important;
-  top: auto !important;
   z-index: 1 !important;
 }
 
 .home-exact-root .home-testi-content-inner {
   contain: none !important;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .home-exact-root .home-testi-stick-block {
   display: block !important;
-  height: 140vh !important;
+  height: 180vh !important;
+  pointer-events: none !important;
 }
 
 @media only screen and (min-width: 992px) {
+  .home-exact-root .home-testi {
+    margin-top: -185vh !important;
+    --overlap-clip: -35;
+  }
+  .home-exact-root .home-testi-plane-inner {
+    justify-content: center !important;
+    align-items: center !important;
+  }
   .home-exact-root .home-testi-plane {
-    transform: translate3d(calc((var(--overlap-clip, -60) * 1vw) - 50vw), 0, 0) !important;
+    transform: translate3d(calc((var(--overlap-clip, -35) * 1vw) - 50vw), 0, 0) !important;
   }
   .home-exact-root .home-testi-content-inner {
     clip-path: polygon(
       0 0,
-      calc(var(--overlap-clip, -60) * 1vw) 0vh,
-      calc((var(--overlap-clip, -60) * 1vw) + 8vw) 50vh,
-      calc(var(--overlap-clip, -60) * 1vw) 100vh,
-      calc(var(--overlap-clip, -60) * 1vw) 100%,
+      calc(var(--overlap-clip, -35) * 1vw) 0vh,
+      calc((var(--overlap-clip, -35) * 1vw) + 8vw) 50vh,
+      calc(var(--overlap-clip, -35) * 1vw) 100vh,
+      calc(var(--overlap-clip, -35) * 1vw) 100%,
       0 100%
     ) !important;
   }
@@ -2365,14 +2459,14 @@ html::-webkit-scrollbar {
 
 @media only screen and (max-width: 991px) {
   .home-exact-root .home-testi {
-    --overlap-clip: 160;
-    margin-top: -150vh !important;
+    margin-top: -175vh !important;
+    --overlap-clip: 118;
   }
   .home-exact-root .home-testi-stick-block {
-    height: 120vh !important;
+    height: 165vh !important;
   }
   .home-exact-root .home-testi-plane {
-    transform: translate3d(0, calc((var(--overlap-clip, 160) * 1vh) - 55vh), 0) !important;
+    transform: translate3d(0, calc((var(--overlap-clip, 118) * 1vh) - 50vh), 0) !important;
   }
   .home-exact-root .home-testi-plane-inner {
     width: 100% !important;
@@ -2380,15 +2474,15 @@ html::-webkit-scrollbar {
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
-    transform: rotate(270deg) scale(1.25) !important;
+    transform: rotate(270deg) scale(1.22) !important;
   }
   .home-exact-root .home-testi-content-inner {
-    padding-top: 14rem !important;
+    padding-top: 12rem !important;
     overflow: hidden !important;
     clip-path: polygon(
-      0 calc(var(--overlap-clip, 160) * 1vh),
-      50% calc((var(--overlap-clip, 160) * 1vh) - 9vh),
-      100% calc(var(--overlap-clip, 160) * 1vh),
+      0 calc(var(--overlap-clip, 118) * 1vh),
+      50% calc((var(--overlap-clip, 118) * 1vh) - 9vh),
+      100% calc(var(--overlap-clip, 118) * 1vh),
       100% 100%,
       0% 100%
     ) !important;
@@ -2397,32 +2491,34 @@ html::-webkit-scrollbar {
 
 @media only screen and (max-width: 767px) {
   .home-exact-root .home-testi {
-    --overlap-clip: 155;
-    margin-top: -100vh !important;
+    margin-top: -165svh !important;
+    --overlap-clip: 118;
   }
   .home-exact-root .home-testi-stick-block {
     display: block !important;
-    height: 100svh !important;
+    height: 155svh !important;
   }
   .home-exact-root .home-testi-plane {
     position: sticky !important;
     top: 0 !important;
     height: 100svh !important;
-    transform: translate3d(0, calc((var(--overlap-clip, 155) * 1vh) - 55vh), 0) !important;
+    margin-bottom: -100svh !important;
+    transform: translate3d(0, calc((var(--overlap-clip, 118) * 1vh) - 50vh), 0) !important;
   }
   .home-exact-root .home-testi-plane-inner {
     transform: rotate(270deg) scale(1.05) !important;
   }
   .home-exact-root .home-testi-plane-img {
-    width: 115vw !important;
+    width: 112vw !important;
     max-width: none !important;
   }
   .home-exact-root .home-testi-content-inner {
-    padding-top: 12rem !important;
+    padding-top: 10rem !important;
+    min-height: 100svh !important;
     clip-path: polygon(
-      0 calc(var(--overlap-clip, 155) * 1vh),
-      50% calc((var(--overlap-clip, 155) * 1vh) - 8vh),
-      100% calc(var(--overlap-clip, 155) * 1vh),
+      0 calc(var(--overlap-clip, 118) * 1vh),
+      50% calc((var(--overlap-clip, 118) * 1vh) - 9vh),
+      100% calc(var(--overlap-clip, 118) * 1vh),
       100% 100%,
       0% 100%
     ) !important;

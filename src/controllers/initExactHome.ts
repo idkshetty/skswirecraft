@@ -496,13 +496,40 @@ export function initExactHome(
       const shipImg = whyWrap.querySelector('.home-why-ship-img')
       const oceanMb = whyWrap.querySelector('.home-why-ocean-img.mobile img')
       const shipWave = whyWrap.querySelector('.home-why-ship-wave')
+      const cloudOverlap = whyWrap.querySelector('.home-why-cloud-overlap')
       const cloudBg = whyWrap.querySelector('.home-why-cloud-overlap-bg')
+      const cloudItemsMb = whyWrap.querySelectorAll(
+        '.home-why-cloud-overlap-item.cloud-1, .home-why-cloud-overlap-item.cloud-2, .home-why-cloud-overlap-item.cloud-7',
+      )
 
       if (overlayMb) tlShipMb.to(overlayMb, { autoAlpha: 1, ease: 'linear', duration: 0.3 }, 0)
-      if (shipImg) tlShipMb.fromTo(shipImg, { scale: 1 }, { scale: 0.22, ease: 'power1.inOut', duration: 1.05 }, 0)
-      if (oceanMb) tlShipMb.fromTo(oceanMb, { scale: 1.45 }, { scale: 1, ease: 'power1.inOut', duration: 1.05 }, 0)
-      if (shipWave) tlShipMb.fromTo(shipWave, { scale: 1.25 }, { scale: 0.35, ease: 'power1.inOut', duration: 1.05 }, 0)
-      if (cloudBg) tlShipMb.fromTo(cloudBg, { autoAlpha: 0 }, { autoAlpha: 1, ease: cinematicSmooth, duration: 0.7 }, 0.45)
+      if (shipImg) tlShipMb.fromTo(shipImg, { scale: 1 }, { scale: 0.22, ease: 'power1.inOut', duration: 1.0 }, 0)
+      if (oceanMb) tlShipMb.fromTo(oceanMb, { scale: 1.45 }, { scale: 1, ease: 'power1.inOut', duration: 1.0 }, 0)
+      if (shipWave) tlShipMb.fromTo(shipWave, { scale: 1.25 }, { scale: 0.35, ease: 'power1.inOut', duration: 1.0 }, 0)
+      if (cloudOverlap) {
+        tlShipMb.fromTo(
+          cloudOverlap,
+          { opacity: 0 },
+          { opacity: 1, ease: cinematicSmooth, duration: 0.32 },
+          0.68,
+        )
+      }
+      if (cloudBg) {
+        tlShipMb.fromTo(
+          cloudBg,
+          { opacity: 0 },
+          { opacity: 1, ease: cinematicSmooth, duration: 0.32 },
+          0.68,
+        )
+      }
+      if (cloudItemsMb.length) {
+        tlShipMb.fromTo(
+          cloudItemsMb,
+          { opacity: 0, scale: 1.6 },
+          { opacity: 1, scale: 1, ease: cinematicSmooth, duration: 0.32 },
+          0.68,
+        )
+      }
 
       const textWrap = whyWrap.querySelector('.home-why-text-wrap')
       if (textWrap) {
@@ -544,15 +571,15 @@ export function initExactHome(
         const tlOverlapIn = gsap.timeline({
           scrollTrigger: {
             trigger: testiEl,
-            start: () => `top+=${f(15, 'vh')} top`,
-            end: () => `top+=${f(195, 'vh')} top`,
-            scrub: 0.4,
+            start: 'top top',
+            end: () => `top+=${f(170, 'vh')} top`,
+            scrub: 0.35,
             invalidateOnRefresh: true,
             fastScrollEnd: true,
           },
         })
         tlOverlapIn
-          .fromTo(testiEl, { '--overlap-clip': -60 } as gsap.TweenVars, { '--overlap-clip': 180, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
+          .fromTo(testiEl, { '--overlap-clip': -35 } as gsap.TweenVars, { '--overlap-clip': 135, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
           .fromTo(testiWrap.querySelector('.home-testi-plane-inner'), { scale: 1 }, { yPercent: 0, scale: 1.25, force3D: true, ease: cinematicSmooth, duration: 1 }, '<=0')
           .fromTo(
             testiWrap.querySelector('.home-testi-plane-img-shadow'),
@@ -572,39 +599,26 @@ export function initExactHome(
           scrollTrigger: {
             trigger: testiEl,
             start: 'top top',
-            end: () => `top+=${f(165, 'vh')} top`,
+            end: () => `top+=${f(155, 'vh')} top`,
             scrub: 0.35,
             invalidateOnRefresh: true,
           },
         })
-        tlTab.fromTo(testiEl, { '--overlap-clip': 160 } as gsap.TweenVars, { '--overlap-clip': -40, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
+        tlTab.fromTo(testiEl, { '--overlap-clip': 118 } as gsap.TweenVars, { '--overlap-clip': -22, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
       })
 
-      // Phone: Smooth vertical aeroplane flyby + chevron clip-path reveal + staggered card entrance
+      // Phone: Smooth vertical aeroplane flyby + chevron clip-path reveal
       mm.add('(max-width: 767px)', () => {
         const tlMob = gsap.timeline({
           scrollTrigger: {
             trigger: testiEl,
             start: 'top top',
-            end: () => `top+=${f(130, 'vh')} top`,
+            end: () => `top+=${f(145, 'vh')} top`,
             scrub: 0.3,
             invalidateOnRefresh: true,
           },
         })
-        tlMob.fromTo(testiEl, { '--overlap-clip': 155 } as gsap.TweenVars, { '--overlap-clip': -35, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
-
-        const testiItems = testiWrap.querySelectorAll('.home-testi-item')
-        if (testiItems.length) {
-          gsap.set(testiItems, { autoAlpha: 0, y: 36 })
-          ScrollTrigger.batch(testiItems, {
-            start: 'top 88%',
-            batchMax: 1,
-            once: true,
-            onEnter: (batch) => {
-              gsap.to(batch, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' })
-            },
-          })
-        }
+        tlMob.fromTo(testiEl, { '--overlap-clip': 118 } as gsap.TweenVars, { '--overlap-clip': -22, ease: cinematicSmooth, duration: 1 } as gsap.TweenVars)
       })
     }
   }
