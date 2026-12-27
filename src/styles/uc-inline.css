@@ -2456,3 +2456,13 @@ html::-webkit-scrollbar {
     padding-top: 10rem !important;
   }
 }
+
+/* ═══ GPU COMPOSITING FOR SILKY SCROLL ANIMATIONS ═══ */
+.home-exact-root #sks-factory-canvas,
+.home-exact-root .home-service-main-inner,
+.home-exact-root .home-why-ship-img,
+.home-exact-root .home-why-cloud-overlap-item,
+.home-exact-root .home-testi-content-inner {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}

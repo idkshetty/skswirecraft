@@ -71,11 +71,9 @@ float snoise(vec3 v) {
 `
 
 export function mountOceanScene(container: WebflowOceanElement): { destroy: () => void } {
-  const isTabletCoarse =
-    window.matchMedia('(pointer: coarse)').matches &&
-    window.innerWidth > 767 &&
-    window.innerWidth <= 1024
-  const wakeRes = isTabletCoarse ? 128 : 256
+  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches
+  const wakeRes = isCoarsePointer ? 128 : 256
+  const oceanSegs = isCoarsePointer ? 96 : 150
   const defaultWakeIntensity = 0.4
   const defaultWakeOffsetY = -0.4
 
@@ -462,7 +460,7 @@ outgoingLight = srgbToLinear(clamp(oBl, 0.0, 1.0)) + max(outgoingLight - 1.0, 0.
         oceanMat!.userData.shader = shader
       }
 
-      oceanGeo = new THREE.PlaneGeometry(2000, 2000, 150, 150)
+      oceanGeo = new THREE.PlaneGeometry(2000, 2000, oceanSegs, oceanSegs)
       const mesh = new THREE.Mesh(oceanGeo, oceanMat)
       mesh.rotation.x = -Math.PI / 2
       scene.add(mesh)

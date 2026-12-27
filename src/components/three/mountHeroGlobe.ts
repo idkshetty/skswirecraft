@@ -330,7 +330,8 @@ export function mountHeroGlobe(canvas: HTMLCanvasElement): HeroGlobeHandle {
     antialias: false,
     powerPreference: 'low-power',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2))
+  const maxDpr = window.matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr))
   renderer.setClearColor(0, 0)
   renderer.setSize(width, height, false)
 

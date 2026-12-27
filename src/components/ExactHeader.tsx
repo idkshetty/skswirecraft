@@ -174,6 +174,9 @@ export const ExactHeader: React.FC = () => {
       header.classList.toggle('on-dark', isDark)
     }
 
+    let lastDetectTime = 0
+    let lastDetectY = -9999
+
     const onScroll = () => {
       const y = lenis?.scroll ?? window.scrollY
       header.classList.toggle('on-scroll', y > 45)
@@ -190,7 +193,12 @@ export const ExactHeader: React.FC = () => {
         }
       }
       lastYRef.current = y
-      detectDark()
+      const now = performance.now()
+      if (Math.abs(y - lastDetectY) >= 40 || now - lastDetectTime >= 120) {
+        lastDetectY = y
+        lastDetectTime = now
+        detectDark()
+      }
     }
 
     detectDark()

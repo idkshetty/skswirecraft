@@ -716,7 +716,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     stlShadowBox.visible = vis && conveyorInstanced.length > 0
   }
 
-  const clock = new THREE.Clock()
+  let lastTickMs = performance.now()
+  let elapsedSec = 0
 
   fbxLoader.load(
     assetUrl('models/robot-arm/industrial-robot-arm.fbx'),
@@ -786,7 +787,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         syncGeometryHeights()
       }
       armReady = true
-      applyFrame(currentProgress, clock.getElapsedTime())
+      applyFrame(currentProgress, elapsedSec)
       renderer.render(scene, camera)
     },
     undefined,
@@ -831,7 +832,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       })
 
       syncGeometryHeights()
-      applyFrame(currentProgress, clock.getElapsedTime())
+      applyFrame(currentProgress, elapsedSec)
       renderer.render(scene, camera)
     },
     undefined,
@@ -850,7 +851,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         beltTopY = Math.max(0.75, placeWorldPos.y - Math.max(0.025, heroHalfH * 0.55) - 0.004)
         syncGeometryHeights()
       }
-      applyFrame(currentProgress, clock.getElapsedTime())
+      applyFrame(currentProgress, elapsedSec)
       renderer.render(scene, camera)
     },
     undefined,
@@ -863,7 +864,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       if (destroyed) return
       const { wrapper } = normalizePropModel(gltf.scene, 0.42)
       prop2Group.add(wrapper)
-      applyFrame(currentProgress, clock.getElapsedTime())
+      applyFrame(currentProgress, elapsedSec)
       renderer.render(scene, camera)
     },
     undefined,
@@ -876,7 +877,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       if (destroyed) return
       const { wrapper } = normalizePropModel(gltf.scene, 0.46)
       prop3Group.add(wrapper)
-      applyFrame(currentProgress, clock.getElapsedTime())
+      applyFrame(currentProgress, elapsedSec)
       renderer.render(scene, camera)
     },
     undefined,
@@ -1120,7 +1121,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const ro = new ResizeObserver(() => {
     resize()
     if ((parent.clientWidth || 0) > 0 && (parent.clientHeight || 0) > 0) {
-      const fade = applyFrame(currentProgress, clock.getElapsedTime())
+      const fade = applyFrame(currentProgress, elapsedSec)
       if (fade > 0.005) renderer.render(scene, camera)
     }
   })
@@ -1139,9 +1140,18 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   const tick = () => {
     if (destroyed) return
     rafId = requestAnimationFrame(tick)
+    const now = performance.now()
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTickMs) / 1000))
+    lastTickMs = now
     if (!visible) return
-    currentProgress += (targetProgress - currentProgress) * 0.22
-    const fade = applyFrame(currentProgress, clock.getElapsedTime())
+    elapsedSec += dt
+    const alpha = 1 - Math.exp(-12 * dt)
+    const rawDelta = (targetProgress - currentProgress) * alpha
+    const maxStep = 0.55 * dt
+    const clampedDelta =
+      Math.abs(rawDelta) > maxStep ? Math.sign(rawDelta) * maxStep : rawDelta
+    currentProgress += clampedDelta
+    const fade = applyFrame(currentProgress, elapsedSec)
     if (fade > 0.005) renderer.render(scene, camera)
   }
   applyFrame(0, 0)

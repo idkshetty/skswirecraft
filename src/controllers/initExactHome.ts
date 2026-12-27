@@ -6,6 +6,7 @@ import { mountOceanScene, type WebflowOceanElement } from '../components/three/m
 import { mountFactoryLine3D, type FactoryLine3DHandle } from '../components/three/mountFactoryLine3D'
 
 gsap.registerPlugin(ScrollTrigger, CustomEase)
+ScrollTrigger.config({ ignoreMobileResize: true })
 
 /**
  * Exact fluid unit converter matching unitedcarriers.com bundle helper `f(val, unit)`:
@@ -119,7 +120,7 @@ export function initExactHome(
           trigger: heroSection,
           start: 'top top-=20%',
           end: 'center top',
-          scrub: true,
+          scrub: 0.6,
           invalidateOnRefresh: true,
         },
       })
@@ -206,7 +207,7 @@ export function initExactHome(
         trigger: serviceSection,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.35,
+        scrub: 0.55,
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           factoryLine.setProgress(self.progress)
@@ -234,7 +235,7 @@ export function initExactHome(
           start: 'bottom bottom',
           endTrigger: secondScreen,
           end: 'bottom bottom',
-          scrub: true,
+          scrub: 0.65,
           invalidateOnRefresh: true,
         },
       })
@@ -441,10 +442,9 @@ export function initExactHome(
         scrollTrigger: {
           trigger: testiEl,
           start: 'top top',
-          end: () => `top+=${f(165, 'vh')} top`,
-          scrub: 0.35,
+          end: () => `top+=${f(175, 'vh')} top`,
+          scrub: 0.75,
           invalidateOnRefresh: true,
-          fastScrollEnd: true,
         },
       })
       timelines.push(tlOverlapIn)
@@ -618,8 +618,15 @@ export function initExactHome(
 
   // Debounced resize handler for 3D factory stage & ScrollTrigger recalculation
   let resizeTimer: number | null = null
+  let lastW = window.innerWidth
+  let lastH = window.innerHeight
   const onResize = () => {
     factoryResize?.()
+    const nw = window.innerWidth
+    const nh = window.innerHeight
+    if (nw === lastW && Math.abs(nh - lastH) <= 120) return
+    lastW = nw
+    lastH = nh
     if (resizeTimer) window.clearTimeout(resizeTimer)
     resizeTimer = window.setTimeout(() => {
       ScrollTrigger.refresh(true)
