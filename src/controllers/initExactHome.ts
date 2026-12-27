@@ -190,10 +190,8 @@ export function initExactHome(
     const serviceMain = serviceWrap.querySelector('.home-service-main') as HTMLElement | null
     const mainInner = serviceWrap.querySelector('.home-service-main-inner') as HTMLElement | null
     const labelEl = serviceWrap.querySelector('.home-service-label') as HTMLElement | null
-    const speedInner = serviceWrap.querySelector('.home-service-speed-inner') as HTMLElement | null
-    const speedNum = speedInner?.querySelector('[data-speed]') as HTMLElement | null
 
-    // Mount unified Three.js Robotic Arm (FBX) + Conveyor Belt Assembly Line (STL)
+    // Mount unified Three.js Robotic Arm (FBX) + Conveyor Belt Assembly Line (GLB)
     if (factoryCanvas && serviceSection) {
       const factoryLine = mountFactoryLine3D(factoryCanvas)
       factoryResize = () => factoryLine.resize()
@@ -206,43 +204,10 @@ export function initExactHome(
         scrub: 0.35,
         invalidateOnRefresh: true,
         onUpdate: (self) => {
-          const p = self.progress
-          factoryLine.setProgress(p)
-          if (speedInner) {
-            const active = p >= 0.15 && p <= 0.96
-            speedInner.classList.toggle('active', active)
-            speedInner.classList.toggle('on-start', active)
-          }
+          factoryLine.setProgress(self.progress)
         },
       })
       cleanups.push(() => stFactory.kill())
-    }
-
-    // Live scroll-velocity HUD ticker (m/min conveyor line speed)
-    if (speedInner && speedNum) {
-      let curSpeed = 0
-      let targetSpeed = 0
-      let prevY = window.__ucLenis?.scroll ?? window.scrollY
-      const speedTick = (_t: number, dtMs: number) => {
-        const y = window.__ucLenis?.scroll ?? window.scrollY
-        if (speedInner.classList.contains('active') && speedInner.classList.contains('on-start')) {
-          let v = Math.abs(y - prevY) / Math.max(0.008, dtMs / 1000)
-          if (!Number.isFinite(v)) v = 0
-          const jitter = v > 500 ? Math.random() * 1.5 - 0.75 : 0
-          targetSpeed = Math.min(48, Math.max(6, v / 45 + jitter))
-        } else {
-          targetSpeed = 0
-        }
-        const k = targetSpeed > curSpeed ? 0.1 : targetSpeed === 0 ? 0.15 : 0.06
-        curSpeed += (targetSpeed - curSpeed) * k
-        if (curSpeed < 0.5 && targetSpeed === 0) curSpeed = 0
-        const rounded = Math.round(curSpeed)
-        const str = String(rounded).padStart(2, '0')
-        if (speedNum.textContent !== str) speedNum.textContent = str
-        prevY = y
-      }
-      gsap.ticker.add(speedTick)
-      cleanups.push(() => gsap.ticker.remove(speedTick))
     }
 
     // Act 2: Horizontal scrolling SKS Wirecraft service cards
