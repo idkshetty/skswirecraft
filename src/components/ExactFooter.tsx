@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { EXACT_FOOTER_HTML } from '../data/exactMarkup'
@@ -22,6 +22,10 @@ const FOOTER_WORDMARK_TEXT = 'SKS WIRECRAFT'
 export const ExactFooter: React.FC = () => {
   const hostRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const footerHtml = useMemo(
+    () => EXACT_FOOTER_HTML.replaceAll('src="/images/', `src="${import.meta.env.BASE_URL}images/`),
+    [],
+  )
 
   useEffect(() => {
     const host = hostRef.current
@@ -300,5 +304,5 @@ export const ExactFooter: React.FC = () => {
     }
   }, [navigate])
 
-  return <div ref={hostRef} dangerouslySetInnerHTML={{ __html: EXACT_FOOTER_HTML }} />
+  return <div ref={hostRef} dangerouslySetInnerHTML={{ __html: footerHtml }} />
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
 import { EXACT_LOADER_HTML } from '../data/exactMarkup'
@@ -22,6 +22,10 @@ export const ExactPreloader: React.FC<ExactPreloaderProps> = ({
   const hostRef = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
   const { stop, start } = useLenis()
+  const loaderHtml = useMemo(
+    () => EXACT_LOADER_HTML.replaceAll('src="/images/', `src="${import.meta.env.BASE_URL}images/`),
+    [],
+  )
 
   useEffect(() => {
     const host = hostRef.current
@@ -172,7 +176,7 @@ export const ExactPreloader: React.FC<ExactPreloaderProps> = ({
     <div
       ref={hostRef}
       className="uc-preloader-host"
-      dangerouslySetInnerHTML={{ __html: EXACT_LOADER_HTML }}
+      dangerouslySetInnerHTML={{ __html: loaderHtml }}
     />
   )
 }

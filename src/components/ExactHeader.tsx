@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { EXACT_HEADER_HTML } from '../data/exactMarkup'
@@ -14,6 +14,10 @@ export const ExactHeader: React.FC = () => {
   const menuOpenRef = useRef(false)
   const openScrollYRef = useRef(0)
   const lastYRef = useRef(0)
+  const headerHtml = useMemo(
+    () => EXACT_HEADER_HTML.replaceAll('src="/images/', `src="${import.meta.env.BASE_URL}images/`),
+    [],
+  )
 
   // Sync cart quantity badge inside verbatim header DOM
   useEffect(() => {
@@ -204,5 +208,5 @@ export const ExactHeader: React.FC = () => {
     }
   }, [lenis, navigate, openCart, pathname])
 
-  return <div ref={hostRef} style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: EXACT_HEADER_HTML }} />
+  return <div ref={hostRef} style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: headerHtml }} />
 }

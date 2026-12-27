@@ -725,6 +725,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         syncGeometryHeights()
       }
       armReady = true
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
     },
     undefined,
     (err) => console.warn('[FactoryLine3D] FBX load error:', err),
@@ -760,6 +762,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       stlMesh.receiveShadow = true
       conveyorAssembly.add(stlMesh)
       syncGeometryHeights()
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
     },
     undefined,
     (err) => console.warn('[FactoryLine3D] STL load error:', err),
@@ -777,6 +781,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         beltTopY = Math.max(0.75, placeWorldPos.y - heroHalfH)
         syncGeometryHeights()
       }
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
     },
     undefined,
     (err) => console.warn('[FactoryLine3D] circuit_board load error:', err),
@@ -788,6 +794,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       if (destroyed) return
       const { wrapper } = normalizePropModel(gltf.scene, 0.62)
       prop2Group.add(wrapper)
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
     },
     undefined,
     (err) => console.warn('[FactoryLine3D] utility_box_01 load error:', err),
@@ -799,6 +807,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
       if (destroyed) return
       const { wrapper } = normalizePropModel(gltf.scene, 0.72)
       prop3Group.add(wrapper)
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
     },
     undefined,
     (err) => console.warn('[FactoryLine3D] industrial_pastic_container load error:', err),
@@ -966,6 +976,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     camera.lookAt(lookTarget)
   }
 
+  const clock = new THREE.Clock()
+
   const resize = () => {
     if (destroyed) return
     const w = Math.max(1, parent.clientWidth || window.innerWidth)
@@ -983,19 +995,31 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     camera.updateProjectionMatrix()
   }
 
-  const ro = new ResizeObserver(() => resize())
+  let hadNonZeroSize = (parent.clientWidth || 0) > 0 && (parent.clientHeight || 0) > 0
+  const ro = new ResizeObserver(() => {
+    resize()
+    const nowNonZero = (parent.clientWidth || 0) > 0 && (parent.clientHeight || 0) > 0
+    if (nowNonZero && !hadNonZeroSize) {
+      hadNonZeroSize = true
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
+    } else if (nowNonZero) {
+      applyFrame(currentProgress, clock.getElapsedTime())
+      renderer.render(scene, camera)
+    }
+  })
   ro.observe(parent)
   resize()
 
+  const ioTarget = canvas.closest('.home-service') || parent
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries[0]?.isIntersecting ?? true
     },
-    { rootMargin: '150px' },
+    { rootMargin: '300px' },
   )
-  io.observe(parent)
+  io.observe(ioTarget)
 
-  const clock = new THREE.Clock()
   const tick = () => {
     if (destroyed) return
     rafId = requestAnimationFrame(tick)
