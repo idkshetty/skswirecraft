@@ -3,7 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CustomEase } from 'gsap/CustomEase'
 import { mountHeroGlobe, type HeroGlobeHandle } from '../components/three/mountHeroGlobe'
 import { mountOceanScene, type WebflowOceanElement } from '../components/three/mountOceanScene'
-import { mountFactoryLine3D } from '../components/three/mountFactoryLine3D'
+import { mountFactoryLine3D, type FactoryLine3DHandle } from '../components/three/mountFactoryLine3D'
 
 gsap.registerPlugin(ScrollTrigger, CustomEase)
 
@@ -181,6 +181,7 @@ export function initExactHome(
   // 3. SERVICES — 3D ROBOTIC ARM + CONVEYOR BELT -> SHIP (Home.Service)
   // ════════════════════════════════════════════════════════════════
   const serviceWrap = q('.home-service-wrap')
+  let factoryHandle: FactoryLine3DHandle | null = null
   let factoryResize: (() => void) | null = null
   if (serviceWrap) {
     const serviceSection = serviceWrap.querySelector('.home-service') as HTMLElement | null
@@ -194,8 +195,12 @@ export function initExactHome(
     // Mount unified Three.js Robotic Arm (FBX) + Conveyor Belt Assembly Line (GLB)
     if (factoryCanvas && serviceSection) {
       const factoryLine = mountFactoryLine3D(factoryCanvas)
+      factoryHandle = factoryLine
       factoryResize = () => factoryLine.resize()
-      cleanups.push(() => factoryLine.destroy())
+      cleanups.push(() => {
+        factoryHandle = null
+        factoryLine.destroy()
+      })
 
       const stFactory = ScrollTrigger.create({
         trigger: serviceSection,
@@ -281,6 +286,7 @@ export function initExactHome(
             force3D: true,
           })
         })
+        factoryHandle?.setShipOffset(pxX, pxY)
         if (oceanEl?.controls) oceanEl.controls.wakeIntensity = 0.4 + 0.045 * bob.wakeForce
       }
       timelines.push(

@@ -6,6 +6,7 @@ import { assetUrl } from '../../utils/assetUrl'
 
 export interface FactoryLine3DHandle {
   setProgress: (p: number) => void
+  setShipOffset: (pxX: number, pxY: number) => void
   resize: () => void
   destroy: () => void
 }
@@ -21,9 +22,10 @@ interface JointRest {
 }
 
 // Measured directly from home-ship.avif (731x3579): center white container
-// sits at (49.79%, 49.96%), width = 11.22% of ship width, L/W = 4.610, roof RGB ~(204,204,204)
+// sits at (49.79%, 49.96%), width = 11.22% of ship width, visible white bay panel
+// between steel crossbeams = 4.00:1, roof RGB ~(204,204,204)
 const CONTAINER_WIDTH = 1.68
-const CONTAINER_LEN = 7.75 // 7.75 / 1.68 = 4.613 (exact 40ft ISO ratio matching ship)
+const CONTAINER_LEN = 6.72 // 6.72 / 1.68 = 4.000 (flush inside ship steel crossbeams)
 const SHIP_WHITE_CONTAINER_WIDTH_RATIO = 0.1122
 const CONVEYOR_MODULES = 6
 
@@ -127,8 +129,8 @@ function createCorrugatedWhiteTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Builds an open-door corrugated white 40ft ISO shipping container aligned flush at `entryX`
- * with exact 4.61:1 L/W proportion matching home-ship.avif's center white container slot.
+ * Builds an open-door corrugated white ISO shipping container aligned flush at `entryX`
+ * with exact 4.00:1 L/W proportion matching home-ship.avif's visible white container bay.
  */
 function createWhiteShippingContainer(beltTopY: number): {
   group: THREE.Group
@@ -396,6 +398,9 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
   let currentProgress = 0
   let cachedShipFrac = 0.282
   let lastRenderedOpacity = 1
+  let shipBobX = 0
+  let shipBobY = 0
+  const getMaxDpr = () => (window.matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75)
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -403,9 +408,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio || 1, window.innerWidth <= 991 ? 1.5 : 1.75),
-  )
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getMaxDpr()))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.22
@@ -894,8 +897,8 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
 
     // Smooth studio -> dark industrial dock -> late transparent dissolve over the real 3D ocean ship
     const darkMix = smoothstep(0.32, 0.48, p)
-    const dockMix = smoothstep(0.74, 0.88, p)
-    const dissolve = smoothstep(0.905, 0.955, p)
+    const dockMix = smoothstep(0.72, 0.85, p)
+    const dissolve = smoothstep(0.87, 0.935, p)
     const bgAlpha = 1 - dissolve
     activeBg.copy(colStudio).lerp(colMid, darkMix).lerp(colDock, dockMix)
     renderer.setClearColor(activeBg, bgAlpha)
@@ -906,16 +909,23 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     floor.visible = floorMat.opacity > 0.01
     ;(grid.material as THREE.Material).opacity = lerp(0.42, 0.16, darkMix) * (1 - dissolve)
 
-    setUpstreamFade(1 - smoothstep(0.905, 0.955, p))
+    setUpstreamFade(1 - dissolve)
 
-    const doorsOpen = 1 - smoothstep(0.85, 0.905, p)
+    const doorsOpen = 1 - smoothstep(0.83, 0.885, p)
     whiteContainer.setDoorsOpen(doorsOpen)
 
-    const stageFade = 1 - smoothstep(0.965, 1.0, p)
+    const stageFade = 1 - smoothstep(0.955, 0.995, p)
     if (Math.abs(stageFade - lastRenderedOpacity) > 0.002) {
       lastRenderedOpacity = stageFade
       canvas.style.opacity = String(stageFade)
     }
+
+    // Lock 3D container canvas motion to the live bobbing ocean ship during dock & hold
+    const bobSync = smoothstep(0.86, 0.935, p)
+    canvas.style.transform =
+      bobSync > 0.001
+        ? `translate3d(${(shipBobX * bobSync).toFixed(2)}px, ${(shipBobY * bobSync).toFixed(2)}px, 0)`
+        : ''
 
     // ── 7-Stage Clip-Free Mechanical Pick-and-Place Choreography (p: 0.00 -> 0.39) ──
     let tz = 0
@@ -979,7 +989,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     }
 
     // ── Continuous Center-Tracked Ride Directly on the Real CAD Rubber Belt ──
-    const rideT = clamp01((p - 0.36) / 0.52)
+    const rideT = clamp01((p - 0.36) / 0.47)
     const x1 = lerp(placeWorldPos.x, containerEntryX + 1.8, rideT)
     const hideInsideX = containerEntryX + 1.25
     const gripOffsetY = Math.max(0.025, heroHalfH * 0.55)
@@ -1005,12 +1015,13 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     prop2Group.rotation.set(0, Math.PI / 2, 0)
 
     const x3 = x1 - 4.8
-    prop3Group.visible = p >= 0.42 && x3 >= placeWorldPos.x + 0.4 && x3 < hideInsideX
+    // Hide trailing parts bin cleanly before door seal so nothing clutters behind closed doors
+    prop3Group.visible = p >= 0.42 && p < 0.78 && x3 >= placeWorldPos.x + 0.4 && x3 < hideInsideX
     prop3Group.position.set(x3, beltSurfaceY, beltZ)
     prop3Group.rotation.set(0, 0, 0)
 
     // Scroll orange chevrons directly on the real CAD rubber belt loop (+U = world +X)
-    beltTex.offset.x = -(rideT * 24.0 + (p >= 0.36 && p < 0.9 ? timeSec * 0.25 : 0))
+    beltTex.offset.x = -(rideT * 24.0 + (p >= 0.36 && p < 0.86 ? timeSec * 0.25 : 0))
 
     ;(qc.laserLine.material as THREE.MeshBasicMaterial).opacity =
       (0.16 + Math.abs(Math.sin(timeSec * 3.4)) * 0.22) * (1 - dissolve)
@@ -1034,13 +1045,13 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
         lerp(1.25, beltSurfaceY - 0.35, t) + portraitBiasY,
         lerp(-0.55, beltZ, t),
       )
-    } else if (p <= 0.74) {
+    } else if (p <= 0.72) {
       worldGroup.rotation.y = 0
       camPos.set(x1, 2.85 * yLift, 5.4 * pullback)
       lookTarget.set(x1, beltSurfaceY - 0.35 + portraitBiasY, beltZ)
     } else {
-      const flip = smoothstep(0.74, 0.85, p)
-      const lockT = smoothstep(0.88, 0.975, p)
+      const flip = smoothstep(0.72, 0.83, p)
+      const lockT = smoothstep(0.85, 0.935, p)
       worldGroup.rotation.y = lerp(0, -Math.PI / 2, flip)
       worldGroup.updateMatrixWorld(true)
 
@@ -1077,7 +1088,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     }
 
     camera.position.copy(camPos)
-    const flipUp = smoothstep(0.74, 0.85, p)
+    const flipUp = smoothstep(0.72, 0.83, p)
     camera.up.set(0, lerp(1, 0, flipUp), lerp(0, -1, flipUp)).normalize()
     camera.lookAt(lookTarget)
 
@@ -1089,9 +1100,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     const w = Math.max(1, parent.clientWidth || window.innerWidth)
     const h = Math.max(1, parent.clientHeight || window.innerHeight)
     const aspect = w / h
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, window.innerWidth <= 991 ? 1.5 : 1.75),
-    )
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getMaxDpr()))
     renderer.setSize(w, h, false)
     camera.aspect = aspect
     camera.fov =
@@ -1131,7 +1140,7 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     if (destroyed) return
     rafId = requestAnimationFrame(tick)
     if (!visible) return
-    currentProgress += (targetProgress - currentProgress) * 0.14
+    currentProgress += (targetProgress - currentProgress) * 0.22
     const fade = applyFrame(currentProgress, clock.getElapsedTime())
     if (fade > 0.005) renderer.render(scene, camera)
   }
@@ -1160,11 +1169,16 @@ export function mountFactoryLine3D(canvas: HTMLCanvasElement): FactoryLine3DHand
     pmrem.dispose()
     renderer.dispose()
     canvas.style.opacity = ''
+    canvas.style.transform = ''
   }
 
   return {
     setProgress: (p: number) => {
       targetProgress = clamp01(p)
+    },
+    setShipOffset: (pxX: number, pxY: number) => {
+      shipBobX = pxX
+      shipBobY = pxY
     },
     resize,
     destroy,

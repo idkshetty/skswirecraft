@@ -2291,9 +2291,10 @@ html::-webkit-scrollbar {
   top: 0 !important;
   width: 100% !important;
   height: 100vh !important;
-  height: 100dvh !important;
+  height: 100lvh !important;
+  min-height: 100lvh !important;
   margin-bottom: -100vh !important;
-  margin-bottom: -100dvh !important;
+  margin-bottom: -100lvh !important;
   z-index: 2 !important;
   pointer-events: none;
   overflow: hidden;
